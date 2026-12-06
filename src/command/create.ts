@@ -89,13 +89,6 @@ export async function generateProject(projectPath: string, selection: ProjectSel
     await fs.copy(templatePath(template), destination, template === 'nsh' ? {
       filter: (source) => !['.nsh', '.npmignore', 'dist'].includes(path.basename(source)),
     } : {});
-    if (template === 'nsh') {
-      for (const source of ['lib/pages.ts', 'studio', 'theme/color.ts', 'theme/design-tokens.ts', 'theme/draft.ts']) {
-        await fs.copy(templatePath(`web/src/${source}`), path.join(destination, 'browser/catalog', source), {
-          filter: (file) => path.basename(file) !== 'design-provider.tsx',
-        });
-      }
-    }
   }
 
   await writeRootPackageJson(projectPath, selection);
@@ -137,7 +130,7 @@ async function writeRootPackageJson(projectPath: string, selection: ProjectSelec
     devDependencies: {
       alchemy: '2.0.0-beta.87',
       '@alchemy.run/cloudflare': '2.0.0-beta.87',
-      '@alchemy.run/frontend-frameworks': '2.0.0-beta.87',
+      ...(selection.webRuntime === 'nsh' ? {} : { '@alchemy.run/frontend-frameworks': '2.0.0-beta.87' }),
       effect: '^4.1.4',
       '@effect/platform-bun': '^4.1.4',
       '@effect/platform-node': '^4.1.4',
@@ -303,19 +296,12 @@ function nshPackageJson() {
     private: true,
     type: 'module',
     scripts: {
-      dev: 'bun run build:host && nsh run --target web',
+      dev: 'nsh run --target web',
       'dev:native': 'nsh run',
-      build: 'bun run build:host && nsh package --target web -o dist',
-      'build:host': 'vite build --config browser/vite.config.ts',
-      lint: 'oxlint *.ts *.tsx browser/host.tsx browser/vite.config.ts browser/catalog/components browser/catalog/routes browser/catalog/studio/design-provider.tsx',
-      typecheck: 'nsh check && tsc -p browser/tsconfig.json',
-      test: 'nsh test --web-host browser/headless-host.js',
-    },
-    dependencies: { ...studioDependencies, 'qrcode-generator': '2.0.4' },
-    devDependencies: {
-      ...studioDevDependencies,
-      'vite': '^8.2.2',
-      '@vitejs/plugin-react': '^6.1.0',
+      build: 'nsh package --target web -o dist',
+      lint: 'oxlint .',
+      typecheck: 'nsh check',
+      test: 'nsh test',
     },
   };
 }

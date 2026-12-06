@@ -1,6 +1,8 @@
 # Design Studio
 
-The generated Vite template includes `/studio`, and the Native Shell Web template opens the Studio at `/`. Both use UI SDK for viewport gestures and editor actions. Vite previews use the Chakra kit. NSH Web previews use a 67-component kit built with UI SDK primitives and semantic HTML. Both runtimes use the same node IDs, atomic levels and functional groups.
+The Native Shell template runs the Studio directly in NSH on web and native targets. See the [Native Shell Studio guide](../templates/nsh/README.md) for its catalog, editor and development commands. The following sections describe the Vite template at `/studio`.
+
+With the NSH CLI on your PATH and Chromium installed for the Playwright package in `tests/ui-sdk`, run `npm run build && node tests/verify-nsh.cjs` to check the generated NSH app in a browser. The check edits a temporary component, verifies hot reload in the open document and checks draft migration and export.
 
 ## Working in the studio
 

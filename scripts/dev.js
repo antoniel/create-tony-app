@@ -50,7 +50,7 @@ async function main() {
     if (version.error?.code === 'ENOENT') throw new Error(installMessage);
     if (version.error) throw version.error;
 
-    const cwd = target === 'web' ? await prepareNshWeb(root) : path.join(root, 'templates/nsh');
+    const cwd = path.join(root, 'templates/nsh');
     const result = spawnSync('nsh', ['run', '--target', target], {
       cwd,
       stdio: 'inherit',
@@ -89,26 +89,6 @@ async function main() {
   dev.on('exit', (code) => { stopSync(); process.exitCode = stopping ? 0 : code ?? 1; });
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
-}
-
-async function prepareNshWeb(root) {
-  const projectPath = path.join(root, '.playground/.nsh-web');
-  const marker = path.join(projectPath, '.tony-studio');
-  if (fs.existsSync(projectPath) && !fs.existsSync(marker)) {
-    throw new Error(`Move the existing folder out of ${projectPath} before starting NSH Web.`);
-  }
-  fs.mkdirSync(projectPath, { recursive: true });
-  fs.writeFileSync(marker, 'Managed by yarn dev --runtime nsh\n');
-  run(process.execPath, [require.resolve('typescript/bin/tsc'), '-p', 'tsconfig.json'], root);
-  const { generateProject } = require('../dist/command/create');
-  fs.rmSync(path.join(projectPath, '.gitignore'), { force: true });
-  fs.rmSync(path.join(projectPath, 'apps/web/browser/catalog'), { force: true, recursive: true });
-  await generateProject(projectPath, { projectName: 'studio-nsh', features: ['web'], webRuntime: 'nsh' });
-  const web = path.join(projectPath, 'apps/web');
-  fs.copyFileSync(path.join(root, 'templates/nsh/nsh.json'), path.join(web, 'nsh.json'));
-  run('bun', ['install'], projectPath);
-  run('bun', ['run', 'build:host'], web);
-  return web;
 }
 
 if (require.main === module) {

@@ -1,5 +1,10 @@
 {
-  "brand": "#d97746",
+  "version": 1,
+  "seed": "#d97746",
+  "accent": "#a25d32",
+  "font": "Inter",
   "fontSize": 15,
-  "overrides": {}
+  "appearance": {},
+  "positions": {},
+  "hidden": []
 }

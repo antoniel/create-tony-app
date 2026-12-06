@@ -1,20 +1,24 @@
 import { expect, open, test } from 'nsh/test'
-import { storageKey } from './design'
+import { initialDocument, storageKey } from './design'
+import { componentIds } from './registry'
 
-test('preview controls act directly and layers select a component for inspection', async () => {
+test('all catalog layers are present and previews work directly and in isolation', async () => {
   const app = await open('./App.tsx', { width: 1500, height: 800 })
-  await app.press('Run (0)')
+  expect(componentIds.length).toBe(67)
+  for (const id of componentIds) expect(app.shows('id:layer-' + id)).toBe(true)
+  await app.press('id:card-button >> Run (0)')
   expect(app.texts()).toContain('Run (1)')
-  await app.press('id:canvas-access-open')
-  expect(app.texts()).toContain('Access settings')
-  await app.press('Close')
-  await app.press('id:select-access')
+  await app.press('id:layer-drawer')
   await app.press('Isolate preview')
-  await app.press('id:isolated-open')
-  expect(app.texts()).toContain('Access settings')
+  await app.press('Open drawer')
+  expect(app.texts()).toContain('Settings stay in reach while you work.')
   await app.press('Close')
   await app.press('Back to canvas')
   expect(app.texts()).toContain('Organisms')
+  await app.press('id:visibility-drawer')
+  expect(app.shows('id:card-drawer')).toBe(false)
+  await app.press('Undo')
+  expect(app.shows('id:card-drawer')).toBe(true)
 })
 
 test('token and appearance edits support undo, redo, persistence and export', async () => {
@@ -24,27 +28,74 @@ test('token and appearance edits support undo, redo, persistence and export', as
   await app.type('label:Brand color', '#3355aa')
   await app.submit('label:Brand color')
   await app.press('+ Font size')
-  expect(app.value('label:Component color')).toBe('#3355aa')
   const saved = app.storage()[storageKey]
   expect(JSON.parse(saved)).toEqual({
-    brand: '#3355aa',
+    ...initialDocument,
+    seed: '#3355aa',
     fontSize: 16,
-    overrides: { button: { radius: 10 } },
+    appearance: { button: { radius: 9 } },
   })
   await app.press('Undo')
   expect(JSON.parse(app.storage()[storageKey]).fontSize).toBe(15)
   await app.press('Redo')
   expect(app.storage()[storageKey]).toBe(saved)
-  await app.press('Copy design')
+  await app.press('Export design')
   expect(JSON.parse(app.clipboard() ?? '{}')).toEqual(JSON.parse(saved))
-
   const reopened = await open('./App.tsx', {
     width: 390,
     height: 800,
     storage: { [storageKey]: saved },
   })
   await reopened.press('Layers')
-  await reopened.press('Button')
+  await reopened.press('id:layer-button')
   expect(reopened.value('label:Brand color')).toBe('#3355aa')
-  expect(reopened.texts()).toContain('10')
+  expect(reopened.texts()).toContain('9')
+})
+
+test('gallery and detail pages use native controls and return to the editor', async () => {
+  const app = await open('./App.tsx', { width: 1000, height: 800 })
+  await app.press('Gallery')
+  await app.press('Drawer')
+  await app.press('Open drawer')
+  await app.press('Close')
+  await app.press('All components')
+  await app.press('Back to Studio')
+  expect(app.shows('id:layer-drawer')).toBe(true)
+})
+
+test('a file pick can be removed and an imported layout can be undone', async () => {
+  const app = await open('./App.tsx', { width: 1500, height: 800 })
+  app.onPick(() => [{ name: 'notes.txt', data: new TextEncoder().encode('Design notes') }])
+  await app.press('id:card-file-upload >> Choose files')
+  await app.press('Remove notes.txt')
+  expect(app.shows('Remove notes.txt')).toBe(false)
+
+  const previousWebBackup = {
+    version: 1,
+    seed: '#334455',
+    accent: '#ff8844',
+    font: 'Georgia',
+    appearance: { button: { radius: 11 } },
+    positions: { button: { x: 80, y: 90 } },
+    hidden: ['card'],
+  }
+  app.onPick(() => [
+    { name: 'design.json', data: new TextEncoder().encode(JSON.stringify(previousWebBackup)) },
+  ])
+  await app.press('Import design')
+  expect(JSON.parse(app.storage()[storageKey])).toEqual({ ...previousWebBackup, fontSize: 15 })
+  expect(app.shows('id:card-card')).toBe(false)
+  await app.press('Undo')
+  expect(app.shows('id:card-card')).toBe(true)
+})
+
+test('moving a card and restoring automatic layout participate in history', async () => {
+  const app = await open('./App.tsx', { width: 1400, height: 800 })
+  await app.drag('id:select-tokens', { x: 60, y: 45 })
+  const saved = JSON.parse(app.storage()[storageKey])
+  expect(Object.keys(saved.positions)).toEqual(['tokens'])
+  await app.press('Auto layout')
+  expect(JSON.parse(app.storage()[storageKey]).positions).toEqual({})
+  await app.press('Undo')
+  expect(JSON.parse(app.storage()[storageKey]).positions).toEqual(saved.positions)
 })

@@ -56,21 +56,20 @@ test("Native Shell scaffolds a standalone web runtime and keeps the selected Clo
     await generateProject(root, { projectName: "studio-nsh", features: ["web", "api", "database"], webRuntime: "nsh" });
     const web = path.join(root, "apps/web");
     const pkg = JSON.parse(await readFile(path.join(web, "package.json"), "utf8"));
-    assert.equal(pkg.scripts.dev, "bun run build:host && nsh run --target web");
+    assert.equal(pkg.scripts.dev, "nsh run --target web");
     assert.equal(pkg.scripts["dev:native"], "nsh run");
-    assert.equal(pkg.scripts.build, "bun run build:host && nsh package --target web -o dist");
-    assert.equal(pkg.dependencies["@ui-sdk/react"], pkg.dependencies["@ui-sdk/core"]);
-    assert.equal(pkg.dependencies["@chakra-ui/react"], undefined);
-    assert.equal(pkg.devDependencies["@chakra-ui/cli"], undefined);
+    assert.equal(pkg.scripts.build, "nsh package --target web -o dist");
+    assert.equal(pkg.scripts.test, "nsh test");
+    assert.doesNotMatch(JSON.stringify(pkg), /vite|react|build:host|ui-sdk/i);
     await access(path.join(web, "App.tsx"));
-    await access(path.join(web, "browser/host.tsx"));
-    await access(path.join(web, "browser/catalog/studio/registry.ts"));
-    await access(path.join(web, "browser/catalog/routes/components/-catalog.tsx"));
-    const cards = await readdir(path.join(web, "browser/catalog/components/ui"));
-    assert.equal(cards.filter((file) => file.endsWith(".tsx")).length, 67);
-    assert.match(await readFile(path.join(web, "browser/catalog/components/ui/drawer.tsx"), "utf8"), /@ui-sdk\/react\/drawer/);
-    await assert.rejects(access(path.join(web, "vite.config.ts")));
-    await assert.rejects(access(path.join(web, ".nsh")));
+    const rootPkg = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
+    assert.equal(rootPkg.devDependencies["@alchemy.run/frontend-frameworks"], undefined);
+    const cards = await readdir(path.join(web, "catalog"));
+    assert.equal(cards.filter((file) => file.endsWith(".tsx") && file !== "controls.tsx").length, 67);
+    assert.match(await readFile(path.join(web, "catalog/drawer.tsx"), "utf8"), /from 'nsh\/base'/);
+    for (const removed of ["browser", "vite.config.ts", ".nsh"]) {
+      await assert.rejects(access(path.join(web, removed)));
+    }
     const stack = await readFile(path.join(root, "alchemy.run.ts"), "utf8");
     assert.match(stack, /Cloudflare\.D1\.Database/);
     assert.match(stack, /Cloudflare\.Worker\(/);
