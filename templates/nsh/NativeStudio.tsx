@@ -99,7 +99,7 @@ export function NativeStudio() {
       const [picked] = await Picker.pickFiles({
         filters: [{ name: 'Design backup', extensions: ['json'] }],
       })
-      if (picked) {
+      if (picked?.file) {
         edit(parseDocument(await picked.file.text()))
         status.set('Design imported.')
       }

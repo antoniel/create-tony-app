@@ -1,25 +1,29 @@
 import { signal, View } from 'nsh'
-import { Tab, Tabs } from 'nsh/base'
+import { Choice, ChoiceItem } from '../behaviors/components/choice'
 import { Label, row, field } from './controls'
 
 export function SegmentedControlPreview() {
   const choices = ['Day', 'Week', 'Month']
   const active = signal(choices[0])
   return (
-    <View style={{ gap: 8 }}>
-      <Tabs style={row}>
+    <Choice
+      value={active()}
+      orientation="horizontal"
+      onValueChange={(value) => active.set(value)}
+      style={{ gap: 8 }}
+    >
+      <View style={row}>
         {choices.map((choice) => (
-          <Tab
-            selected={active() === choice}
-            onPress={() => active.set(choice)}
+          <ChoiceItem
+            value={choice}
             style={field()}
-            selectedStyle={{ backgroundColor: '#e4d4be' }}
+            stateStyle={(item) => item.checked && { backgroundColor: '#e4d4be' }}
           >
             <Label>{choice}</Label>
-          </Tab>
+          </ChoiceItem>
         ))}
-      </Tabs>
+      </View>
       <Label>{active()}</Label>
-    </View>
+    </Choice>
   )
 }

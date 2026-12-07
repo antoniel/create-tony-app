@@ -1,4 +1,11 @@
 {
   "extends": "./.nsh/tsconfig.json",
-  "include": ["*.ts", "*.tsx", "catalog/**/*.ts", "catalog/**/*.tsx"]
+  "include": [
+    "*.ts",
+    "*.tsx",
+    "catalog/**/*.ts",
+    "catalog/**/*.tsx",
+    "behaviors/**/*.ts",
+    "behaviors/**/*.tsx"
+  ]
 }

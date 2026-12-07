@@ -1,30 +1,24 @@
-import { signal } from 'nsh'
-import {
-  Accordion,
-  AccordionHeader,
-  AccordionItem,
-  AccordionPanel,
-  AccordionTrigger,
-} from 'nsh/base'
+import { View } from 'nsh'
+import { Accordion, AccordionPanel, AccordionTrigger } from '../behaviors/components/accordion'
 import { Label, field } from './controls'
 
+const sections = {
+  Introduction: 'Start with the design tokens.',
+  Usage: 'Edit a component on the canvas.',
+}
+
 export function AccordionPreview() {
-  const opened = signal(['Introduction'])
   return (
-    <Accordion value={opened()} onChange={(e) => opened.set(e.value)}>
-      {['Introduction', 'Usage'].map((title, index) => (
-        <AccordionItem value={title}>
-          <AccordionHeader>
-            <AccordionTrigger style={field()}>
-              <Label>{title}</Label>
-            </AccordionTrigger>
-          </AccordionHeader>
-          <AccordionPanel>
-            <Label>
-              {index ? 'Edit a component on the canvas.' : 'Start with the design tokens.'}
-            </Label>
+    <Accordion defaultValue={['Introduction']}>
+      {Object.entries(sections).map(([title, text]) => (
+        <View>
+          <AccordionTrigger value={title} style={field()}>
+            <Label>{title}</Label>
+          </AccordionTrigger>
+          <AccordionPanel value={title}>
+            <Label>{text}</Label>
           </AccordionPanel>
-        </AccordionItem>
+        </View>
       ))}
     </Accordion>
   )

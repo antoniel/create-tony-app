@@ -1,17 +1,16 @@
-import { signal } from 'nsh'
-import { Checkbox } from 'nsh/base'
+import { Checkbox } from '../behaviors/components/toggle'
 import { Label, row } from './controls'
 
 export function CheckboxPreview() {
-  const checked = signal(false)
   return (
     <Checkbox
       style={row}
-      checked={checked()}
-      onChange={(e) => checked.set(e.checked)}
-      indicator={<Label>{checked() ? '☑' : '☐'}</Label>}
-    >
-      <Label>Accept terms</Label>
-    </Checkbox>
+      render={(box) => (
+        <>
+          <Label>{box.checked ? '☑' : '☐'}</Label>
+          <Label>Accept terms</Label>
+        </>
+      )}
+    />
   )
 }

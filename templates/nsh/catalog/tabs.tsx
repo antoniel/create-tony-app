@@ -1,27 +1,30 @@
-import { signal, View } from 'nsh'
-import { Tab, Tabs } from 'nsh/base'
+import { Tab, TabList, TabPanel, Tabs } from '../behaviors/components/tabs'
 import { Label, row, field } from './controls'
 
+const panels = {
+  Overview: 'Project and team information.',
+  History: 'Latest updates appear here.',
+}
+
 export function TabsPreview() {
-  const choices = ['Overview', 'History']
-  const active = signal(choices[0])
   return (
-    <View style={{ gap: 8 }}>
-      <Tabs style={row}>
-        {choices.map((choice) => (
+    <Tabs defaultValue="Overview" style={{ gap: 8 }}>
+      <TabList style={row}>
+        {Object.keys(panels).map((choice) => (
           <Tab
-            selected={active() === choice}
-            onPress={() => active.set(choice)}
+            value={choice}
             style={field()}
-            selectedStyle={{ backgroundColor: '#e4d4be' }}
+            stateStyle={(tab) => tab.selected && { backgroundColor: '#e4d4be' }}
           >
             <Label>{choice}</Label>
           </Tab>
         ))}
-      </Tabs>
-      <Label>
-        {active() === 'History' ? 'Latest updates appear here.' : 'Project and team information.'}
-      </Label>
-    </View>
+      </TabList>
+      {Object.entries(panels).map(([choice, text]) => (
+        <TabPanel value={choice}>
+          <Label>{text}</Label>
+        </TabPanel>
+      ))}
+    </Tabs>
   )
 }

@@ -1,12 +1,11 @@
-import { signal } from 'nsh'
-import { Toggle } from 'nsh/base'
+import { Toggle } from '../behaviors/components/toggle'
 import { Label, field } from './controls'
 
 export function TogglePreview() {
-  const pressed = signal(false)
   return (
-    <Toggle pressed={pressed()} style={field()} onChange={(e) => pressed.set(e.pressed)}>
-      <Label>{pressed() ? 'Pinned' : 'Pin'}</Label>
-    </Toggle>
+    <Toggle
+      style={field()}
+      render={(toggle) => <Label>{toggle.checked ? 'Pinned' : 'Pin'}</Label>}
+    />
   )
 }

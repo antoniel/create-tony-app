@@ -7,7 +7,7 @@ export function FileUploadPreview() {
   const pick = async () => {
     try {
       const selected = await Picker.pickFiles({ multiple: true })
-      files.set([...files(), ...selected.map((item) => item.file)])
+      files.set([...files(), ...selected.flatMap((item) => (item.file ? [item.file] : []))])
       error.set('')
     } catch {
       error.set('Could not open files.')

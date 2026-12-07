@@ -56,7 +56,7 @@ Vite projects also include nuqs for type-safe URL state. Its TanStack Router ada
 
 Vite projects include a visual design-system editor at `/studio`: an infinite canvas with UI SDK pan/zoom, WebGPU connections (with a Canvas 2D fallback), atomic-design layers, real component previews, token/style editing, undo/redo and local persistence. Export theme tokens and component CSS to customize the next project. See [Design Studio](docs/design-studio.md).
 
-NSH opens the Studio at `/` with 67 interactive component previews, design tokens, a detail template and a gallery. The editor and catalog run as NSH TSX on web and native targets. See the [Native Shell template guide](templates/nsh/README.md).
+NSH opens the Studio at `/` with 67 interactive component previews, design tokens, a detail template and a gallery. The editor and catalog run as NSH TSX on web and native targets. `apps/web/behaviors/` adds a layer for declaring component behavior (state, parts, roles, focus and keys) in the style of UI SDK, written for NSH; fifteen catalog components are built with it. See the [Native Shell template guide](templates/nsh/README.md).
 
 Generated projects include [Alchemy](https://alchemy.run/) configured for production on Cloudflare. Vite and API deploy as Workers, and database deploys as D1. With auth, Alchemy creates the production secret and keeps it in the deployment state. A Vite build receives the API URL. An NSH build produces a static site in `apps/web/dist/Tony Studio` for a static host. Local development keeps Bun and SQLite, and production applies the database package's SQL migrations to D1. The generated README covers setup and stages.
 

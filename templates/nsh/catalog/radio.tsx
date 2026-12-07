@@ -1,19 +1,16 @@
-import { signal } from 'nsh'
-import { Radio, RadioGroup } from 'nsh/base'
+import { Choice, ChoiceItem } from '../behaviors/components/choice'
 import { Label, row } from './controls'
 
 export function RadioPreview() {
-  const selected = signal('Personal')
   return (
-    <RadioGroup style={{ gap: 4 }}>
+    <Choice defaultValue="Personal" orientation="vertical" style={{ gap: 4 }}>
       {['Personal', 'Team'].map((plan) => (
-        <Radio style={row} checked={selected() === plan} onChange={() => selected.set(plan)}>
-          <Label>
-            {selected() === plan ? '● ' : '○ '}
-            {plan}
-          </Label>
-        </Radio>
+        <ChoiceItem
+          value={plan}
+          style={row}
+          render={(item) => <Label>{(item.checked ? '● ' : '○ ') + plan}</Label>}
+        />
       ))}
-    </RadioGroup>
+    </Choice>
   )
 }
