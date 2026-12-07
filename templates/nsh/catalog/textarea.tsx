@@ -1,4 +1,5 @@
 import { Input } from 'nsh/base'
+import { ring } from '../tokens'
 import { field } from './controls'
 
 export function TextareaPreview() {
@@ -7,7 +8,8 @@ export function TextareaPreview() {
       multiline
       accessibilityLabel="Notes"
       placeholder="Write a note"
-      style={{ ...field(), minHeight: 64 }}
+      style={{ ...field(), minHeight: 88 }}
+      focusVisibleStyle={ring()}
     />
   )
 }

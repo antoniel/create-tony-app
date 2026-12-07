@@ -1,11 +1,11 @@
 import { View } from 'nsh'
-import { Label, field } from './controls'
+import { Label, panel } from './controls'
 
 export function EmptyStatePreview() {
   return (
-    <View style={field()}>
+    <View style={{ ...panel(), alignItems: 'center', padding: 24 }}>
       <Label>No projects yet</Label>
-      <Label>Create a project to see it here.</Label>
+      <Label tone="muted">Create a project to see it here.</Label>
     </View>
   )
 }

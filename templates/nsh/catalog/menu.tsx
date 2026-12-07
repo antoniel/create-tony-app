@@ -1,22 +1,22 @@
-import { signal } from 'nsh'
+import { signal, Text } from 'nsh'
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../behaviors/components/menu'
-import { Label, field, popup } from './controls'
+import { Label, option, optionStates, pill, pillStates, pillText, popup } from './controls'
 
 export function MenuPreview() {
   const last = signal('')
   return (
     <Menu onSelect={(action) => last.set(action)}>
-      <MenuTrigger style={field()}>
-        <Label>Actions</Label>
+      <MenuTrigger style={pill()} {...pillStates()}>
+        <Text style={pillText()}>Actions</Text>
       </MenuTrigger>
-      <MenuPopup style={popup()}>
+      <MenuPopup style={{ ...popup(), gap: 0, padding: 6 }}>
         {['Rename', 'Duplicate'].map((action) => (
-          <MenuItem value={action} style={{ padding: 6 }}>
+          <MenuItem value={action} style={option()} {...optionStates()}>
             <Label>{action}</Label>
           </MenuItem>
         ))}
       </MenuPopup>
-      <Label>{last()}</Label>
+      <Label tone="muted">{last()}</Label>
     </Menu>
   )
 }

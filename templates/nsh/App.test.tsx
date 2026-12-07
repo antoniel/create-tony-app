@@ -1,6 +1,7 @@
 import { expect, open, test } from 'nsh/test'
 import { initialDocument, storageKey } from './design'
 import { componentIds } from './registry'
+import { contrast, createPalette } from './tokens'
 
 test('all catalog layers are present and previews work directly and in isolation', async () => {
   const app = await open('./App.tsx', { width: 1500, height: 800 })
@@ -32,11 +33,11 @@ test('token and appearance edits support undo, redo, persistence and export', as
   expect(JSON.parse(saved)).toEqual({
     ...initialDocument,
     seed: '#3355aa',
-    fontSize: 16,
-    appearance: { button: { radius: 9 } },
+    fontSize: 17,
+    appearance: { button: { radius: 15 } },
   })
   await app.press('Undo')
-  expect(JSON.parse(app.storage()[storageKey]).fontSize).toBe(15)
+  expect(JSON.parse(app.storage()[storageKey]).fontSize).toBe(16)
   await app.press('Redo')
   expect(app.storage()[storageKey]).toBe(saved)
   await app.press('Export design')
@@ -49,7 +50,7 @@ test('token and appearance edits support undo, redo, persistence and export', as
   await reopened.press('Layers')
   await reopened.press('id:layer-button')
   expect(reopened.value('label:Brand color')).toBe('#3355aa')
-  expect(reopened.texts()).toContain('9')
+  expect(reopened.texts()).toContain('15')
 })
 
 test('gallery and detail pages use native controls and return to the editor', async () => {
@@ -83,7 +84,7 @@ test('a file pick can be removed and an imported layout can be undone', async ()
     { name: 'design.json', data: new TextEncoder().encode(JSON.stringify(previousWebBackup)) },
   ])
   await app.press('Import design')
-  expect(JSON.parse(app.storage()[storageKey])).toEqual({ ...previousWebBackup, fontSize: 15 })
+  expect(JSON.parse(app.storage()[storageKey])).toEqual({ ...previousWebBackup, fontSize: 16 })
   expect(app.shows('id:card-card')).toBe(false)
   await app.press('Undo')
   expect(app.shows('id:card-card')).toBe(true)
@@ -116,4 +117,28 @@ test('catalog cards built on the behaviors layer answer the keyboard', async () 
   await app.keyboard.press('enter')
   expect(app.texts()).toContain('Duplicate')
   expect(app.texts()).not.toContain('Rename')
+})
+
+test('the brand follows the two seed colors', async () => {
+  const ink = createPalette('#111111', '#d97746')
+  expect(ink.onPrimary).toBe('#ffffff')
+  expect(ink.primaryHover).toBe('#303030')
+  expect(ink.accentSoft).toBe('#faefe9')
+  const sun = createPalette('#ffd60a', '#1d4ed8')
+  expect(sun.onPrimary).toBe('#000000')
+  for (const brand of [ink, sun]) {
+    expect(contrast(brand.primary, brand.onPrimary) >= 4.5).toBe(true)
+    expect(contrast(brand.accentSoft, brand.onAccentSoft) >= 4.5).toBe(true)
+  }
+
+  const app = await open('./App.tsx', { width: 1500, height: 800 })
+  expect(app.viewStyle('id:card-button >> id:run')?.backgroundColor).toBe('#111111ff')
+  expect(app.spanStyle('id:card-button >> Run (0)').fontFamily).toBe('DM Sans')
+  await app.clear('label:Brand color')
+  await app.type('label:Brand color', '#ffd60a')
+  await app.submit('label:Brand color')
+  expect(app.viewStyle('id:card-button >> id:run')?.backgroundColor).toBe('#ffd60aff')
+  expect(app.spanStyle('id:card-button >> Run (0)').color).toBe('#000000ff')
+  await app.press('Reset design')
+  expect(app.viewStyle('id:card-button >> id:run')?.backgroundColor).toBe('#111111ff')
 })

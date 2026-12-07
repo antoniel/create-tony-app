@@ -16,7 +16,8 @@ import type { Point, ScrollRef } from 'nsh/types'
 import { cardWidth, type StudioDocument } from './design'
 import { arrange, sizeOf, type NodeSize } from './layout'
 import { levels, nameOf, nodeIds, nodes, type NodeId } from './registry'
-import { border, ink, muted, panel, Preview } from './preview'
+import { Preview } from './preview'
+import { Brand, fonts, radius, type } from './tokens'
 import { Caption, Control } from './editor-controls'
 import { row } from './catalog/controls'
 
@@ -111,7 +112,7 @@ export function Board(props: {
   const draw = (cx: CanvasRenderingContext2D, width: number, height: number) => {
     const camera = offset()
     const step = Math.max(10, 24 * camera.scale)
-    cx.fillStyle = '#4a4139'
+    cx.fillStyle = Brand().border
     for (let x = -camera.x % step; x < width; x += step)
       for (let y = -camera.y % step; y < height; y += step) cx.fillRect(x, y, 1.5, 1.5)
     cx.translate(-camera.x, -camera.y)
@@ -127,7 +128,7 @@ export function Board(props: {
           y = src.y + sizeOf(dependency, sizes()).height / 2
         const endY = dst.y + sizeOf(id, sizes()).height / 2
         cx.strokeStyle =
-          props.selected === id || props.selected === dependency ? props.design.accent : '#716859'
+          props.selected === id || props.selected === dependency ? Brand().accent : Brand().border
         cx.lineWidth = 2
         cx.beginPath()
         cx.moveTo(x, y)
@@ -138,7 +139,7 @@ export function Board(props: {
   }
   return (
     <View style={{ flex: 1, minWidth: 0 }}>
-      <View style={{ ...row, padding: 8 }}>
+      <View style={{ ...row, paddingVertical: 8, paddingHorizontal: 16 }}>
         <Control label="Fit all" onPress={fit} />
         <Control label="100%" onPress={() => scroll?.zoomTo({ scale: 1 })} />
         <Control label="Auto layout" onPress={props.onArrange} />
@@ -176,8 +177,9 @@ export function Board(props: {
                   position: 'absolute',
                   top: 12 - bounds().top,
                   left: (layout().columns[level] ?? 0) - bounds().left,
-                  fontSize: 22,
-                  color: ink,
+                  ...type.heading,
+                  fontFamily: fonts.sans,
+                  color: Brand().text,
                 }}
               >
                 {level}
@@ -190,7 +192,9 @@ export function Board(props: {
                     position: 'absolute',
                     left: band().x + 14 - bounds().left,
                     top: band().y - bounds().top,
-                    color: muted,
+                    ...type.caption,
+                    fontFamily: fonts.sans,
+                    color: Brand().textQuiet,
                   }}
                 >
                   {band().label}
@@ -236,14 +240,14 @@ export function Board(props: {
                       width: cardWidth,
                       left: point(id).x - bounds().left,
                       top: point(id).y - bounds().top,
-                      padding: 10,
+                      padding: 16,
                       gap: 8,
-                      backgroundColor: panel,
+                      backgroundColor: Brand().surface,
                       borderWidth: 1,
-                      transitionProperty: 'borderColor',
-                      transitionDuration: reduceMotion() ? 0 : 120,
-                      borderColor: props.selected === id ? props.design.accent : border,
-                      borderRadius: 10,
+                      transitionProperty: 'colors',
+                      transitionDuration: reduceMotion() ? 0 : 180,
+                      borderColor: props.selected === id ? Brand().primary : Brand().divider,
+                      borderRadius: radius.card,
                     }}
                   >
                     <View
@@ -255,7 +259,16 @@ export function Board(props: {
                       onPress={() => props.onSelect(id)}
                       {...pan.panHandlers}
                     >
-                      <Text style={{ color: ink, padding: 6, fontWeight: 'bold' }}>
+                      <Text
+                        style={{
+                          ...type.body,
+                          fontFamily: fonts.sans,
+                          fontWeight: 600,
+                          color: Brand().text,
+                          paddingVertical: 6,
+                          paddingHorizontal: 4,
+                        }}
+                      >
                         {nameOf(id)}
                       </Text>
                     </View>

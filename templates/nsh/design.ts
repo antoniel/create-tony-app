@@ -9,11 +9,13 @@ export interface Appearance {
   background: string
   color: string
 }
+export const fontChoices = ['DM Sans', 'Inter', 'Georgia', 'monospace'] as const
+export type Font = (typeof fontChoices)[number]
 export interface StudioDocument {
   version: 1
   seed: string
   accent: string
-  font: 'Inter' | 'Georgia' | 'monospace'
+  font: Font
   fontSize: number
   appearance: Partial<Record<ComponentId, Partial<Appearance>>>
   positions: Record<string, Point>
@@ -21,10 +23,10 @@ export interface StudioDocument {
 }
 export const initialDocument = parseDocument(JSON.stringify(defaults))
 export const initialAppearance: Appearance = {
-  radius: 8,
+  radius: 14,
   padding: 12,
-  background: '#ffffff',
-  color: '#222222',
+  background: '#f5f0f0',
+  color: '#000000',
 }
 export const storageKey = 'tony.design-studio.v1'
 export const cardWidth = 320
@@ -60,7 +62,7 @@ export function parseDocument(text: string): StudioDocument {
     value.version !== 1 ||
     !isHex(value.seed) ||
     !isHex(value.accent) ||
-    (value.font !== 'Inter' && value.font !== 'Georgia' && value.font !== 'monospace') ||
+    !isFont(value.font) ||
     (value.fontSize !== undefined && !bounded(value.fontSize, 12, 20)) ||
     !object(value.appearance) ||
     !object(value.positions) ||
@@ -99,7 +101,7 @@ export function parseDocument(text: string): StudioDocument {
   }
   return {
     version: 1,
-    fontSize: value.fontSize ?? 15,
+    fontSize: value.fontSize ?? 16,
     seed: value.seed,
     accent: value.accent,
     font: value.font,
@@ -139,6 +141,9 @@ export function redo<T>(history: History<T>): History<T> {
 export function isHex(value: HostValue): value is string {
   return typeof value === 'string' && /^#[\da-f]{6}$/i.test(value)
 }
+export function isFont(value: HostValue): value is Font {
+  return fontChoices.some((font) => font === value)
+}
 function object(value: HostValue): value is Record<string, HostValue> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
 }
@@ -152,4 +157,9 @@ function isNodeName(value: HostValue): value is string {
 /* oxlint-enable anti-slop/no-runtime-typeof */
 
 export const PreviewAppearance = context<Partial<Appearance>>({})
-export const PreviewTheme = context({ color: '#25221e', fontFamily: 'Inter', fontSize: 15 })
+export const PreviewTheme = context({
+  color: '#000000',
+  fontFamily: 'DM Sans',
+  fontSize: 16,
+  letterSpacing: -0.48,
+})

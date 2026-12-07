@@ -9,7 +9,9 @@ export function NumberInputPreview() {
       step={1}
       min={0}
       max={100}
-      inputStyle={field()}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+      controlsStyle={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+      inputStyle={{ ...field(), flex: 1 }}
       decrementButton={<Label>−</Label>}
       incrementButton={<Label>+</Label>}
     />

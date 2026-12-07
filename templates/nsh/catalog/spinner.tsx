@@ -1,4 +1,5 @@
 import { reduceMotion, View } from 'nsh'
+import { Brand } from '../tokens'
 
 export function SpinnerPreview() {
   return (
@@ -10,8 +11,8 @@ export function SpinnerPreview() {
         width: 24,
         height: 24,
         borderWidth: 3,
-        borderColor: '#d9d2c7',
-        borderTopColor: '#75543b',
+        borderColor: Brand().divider,
+        borderTopColor: Brand().primary,
         borderRadius: 12,
       }}
     />

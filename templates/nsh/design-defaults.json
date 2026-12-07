@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "seed": "#d97746",
-  "accent": "#a25d32",
-  "font": "Inter",
-  "fontSize": 15,
+  "seed": "#111111",
+  "accent": "#d97746",
+  "font": "DM Sans",
+  "fontSize": 16,
   "appearance": {},
   "positions": {},
   "hidden": []

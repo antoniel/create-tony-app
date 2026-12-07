@@ -9,7 +9,7 @@ export function DataListPreview() {
         ['Platform', 'Universal'],
       ].map(([key, value]) => (
         <View style={row}>
-          <Label>{key}</Label>
+          <Label tone="muted">{key}</Label>
           <Label>{value}</Label>
         </View>
       ))}

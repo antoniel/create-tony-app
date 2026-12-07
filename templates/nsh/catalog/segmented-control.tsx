@@ -1,6 +1,6 @@
-import { signal, View } from 'nsh'
+import { signal, Text, View } from 'nsh'
 import { Choice, ChoiceItem } from '../behaviors/components/choice'
-import { Label, row, field } from './controls'
+import { Label, pill, pillStates, pillText, row, selected } from './controls'
 
 export function SegmentedControlPreview() {
   const choices = ['Day', 'Week', 'Month']
@@ -16,14 +16,15 @@ export function SegmentedControlPreview() {
         {choices.map((choice) => (
           <ChoiceItem
             value={choice}
-            style={field()}
-            stateStyle={(item) => item.checked && { backgroundColor: '#e4d4be' }}
+            style={pill()}
+            {...pillStates()}
+            stateStyle={(item) => selected(item.checked)}
           >
-            <Label>{choice}</Label>
+            <Text style={pillText()}>{choice}</Text>
           </ChoiceItem>
         ))}
       </View>
-      <Label>{active()}</Label>
+      <Label tone="muted">{active()}</Label>
     </Choice>
   )
 }

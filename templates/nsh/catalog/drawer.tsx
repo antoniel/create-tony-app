@@ -11,7 +11,7 @@ export function DrawerPreview() {
         side="right"
         open={open()}
         onOpenChange={(e) => open.set(e.open)}
-        popupStyle={{ ...popup(), width: 240 }}
+        popupStyle={{ ...popup(), padding: 20, width: 240 }}
       >
         <Label>Settings stay in reach while you work.</Label>
         <Action label="Close" onPress={() => open.set(false)} />

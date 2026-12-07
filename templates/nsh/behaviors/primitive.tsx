@@ -73,6 +73,10 @@ export interface PartProps {
   accessibilityLabel?: string
   style?: StyleProp<ViewStyle>
   stateStyle?: (flags: Flags) => StyleProp<ViewStyle>
+  // Styles that the platform applies with no script: pointer over, press in progress, keyboard focus.
+  hoverStyle?: StyleProp<ViewStyle>
+  activeStyle?: StyleProp<ViewStyle>
+  focusVisibleStyle?: StyleProp<ViewStyle>
   children?: JSX.Element
   // Content that depends on the part's flags. It replaces `children`.
   render?: (flags: Flags) => JSX.Element
@@ -245,6 +249,9 @@ function PartView<Options, State, Api>(input: {
       accessibilityState={{ ...slot.accessibility?.(current()), disabled: part.disabled() }}
       focusable={tabStop()}
       style={[props.style, props.stateStyle?.(flags())]}
+      hoverStyle={props.hoverStyle}
+      activeStyle={props.activeStyle}
+      focusVisibleStyle={props.focusVisibleStyle}
       onPress={slot.press ? press : undefined}
       onFocus={() => {
         bind()

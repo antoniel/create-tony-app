@@ -1,6 +1,7 @@
 import { signal, View } from 'nsh'
 import { Input } from 'nsh/base'
-import { Action, field } from './controls'
+import { ring } from '../tokens'
+import { Action, field, row } from './controls'
 
 export function TagsInputPreview() {
   const tags = signal(['Design'])
@@ -16,18 +17,22 @@ export function TagsInputPreview() {
         value={draft()}
         placeholder="Add tag"
         style={field()}
+        focusVisibleStyle={ring()}
         onChange={(e) => draft.set(e.value)}
         onSubmit={add}
       />
-      <Action label="Add" onPress={add} />
-      <Each of={tags()}>
-        {(tag) => (
-          <Action
-            label={tag() + ' ×'}
-            onPress={() => tags.set(tags().filter((value) => value !== tag()))}
-          />
-        )}
-      </Each>
+      <Action variant="primary" label="Add" onPress={add} />
+      <View style={row}>
+        <Each of={tags()}>
+          {(tag) => (
+            <Action
+              variant="soft"
+              label={tag() + ' ×'}
+              onPress={() => tags.set(tags().filter((value) => value !== tag()))}
+            />
+          )}
+        </Each>
+      </View>
     </View>
   )
 }

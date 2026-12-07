@@ -1,5 +1,6 @@
 import { Select } from 'nsh/base'
-import { field, popup } from './controls'
+import { Brand } from '../tokens'
+import { field, option, popup } from './controls'
 
 export function NativeSelectPreview() {
   const items = ['React', 'Vue', 'NSH'].map((title) => ({ title, value: title }))
@@ -10,7 +11,7 @@ export function NativeSelectPreview() {
       placeholder="Choose a framework"
       style={field()}
       popupStyle={popup()}
-      itemStyle={{ padding: 6, color: '#24211e' }}
+      itemStyle={{ ...option(), color: Brand().text }}
     />
   )
 }

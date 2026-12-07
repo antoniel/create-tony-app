@@ -1,8 +1,8 @@
 import { effect, signal, Text, View } from 'nsh'
 import { Button, Input } from 'nsh/base'
 import { isHex } from './design'
-import { ink, muted, surface } from './preview'
-const background = '#181511'
+import { Brand, fonts, quick, radius, ring, type } from './tokens'
+
 const row = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const
 
 export function ColorControl(props: {
@@ -16,10 +16,19 @@ export function ColorControl(props: {
   }
   effect(() => draft.set(props.color))
   return (
-    <View style={{ gap: 5 }}>
+    <View style={{ gap: 6 }}>
       <Caption>{props.label}</Caption>
       <View style={row}>
-        <View style={{ width: 22, height: 22, borderRadius: 5, backgroundColor: props.color }} />
+        <View
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: radius.full,
+            borderWidth: 1,
+            borderColor: Brand().divider,
+            backgroundColor: props.color,
+          }}
+        />
         <Input
           accessibilityLabel={props.label}
           value={draft()}
@@ -31,12 +40,17 @@ export function ColorControl(props: {
           autoCorrect={false}
           style={{
             flex: 1,
-            color: ink,
-            backgroundColor: background,
-            borderRadius: 7,
-            padding: 8,
             minWidth: 84,
+            minHeight: 36,
+            paddingVertical: 6,
+            paddingHorizontal: 12,
+            fontFamily: fonts.sans,
+            fontSize: 14,
+            color: Brand().text,
+            backgroundColor: Brand().fill1,
+            borderRadius: radius.tile,
           }}
+          focusVisibleStyle={ring()}
         />
         <Control
           label="Apply"
@@ -56,7 +70,7 @@ export function Stepper(props: {
   onChange: (value: number) => void
 }) {
   return (
-    <View style={{ gap: 5 }}>
+    <View style={{ gap: 6 }}>
       <Caption>{props.label}</Caption>
       <View style={row}>
         <Control
@@ -64,7 +78,16 @@ export function Stepper(props: {
           disabled={props.value === props.min}
           onPress={() => props.onChange(props.value - 1)}
         />
-        <Text style={{ color: ink, minWidth: 24, textAlign: 'center' }}>{props.value}</Text>
+        <Text
+          style={{
+            fontFamily: fonts.sans,
+            color: Brand().text,
+            minWidth: 24,
+            textAlign: 'center',
+          }}
+        >
+          {props.value}
+        </Text>
         <Control
           label={`+ ${props.label}`}
           disabled={props.value === props.max}
@@ -76,16 +99,32 @@ export function Stepper(props: {
 }
 
 export function Caption(props: { children: string }) {
-  return <Text style={{ color: muted, fontSize: 12, fontWeight: 600 }}>{props.children}</Text>
+  return (
+    <Text
+      style={{ ...type.caption, fontFamily: fonts.sans, fontWeight: 500, color: Brand().textQuiet }}
+    >
+      {props.children}
+    </Text>
+  )
 }
 
+// A control of the Studio. `outline` is a pill with a line; `quiet` has no line, for long lists.
 export function Control(props: {
   label: string
   onPress: () => void
   disabled?: boolean
   selected?: boolean
+  quiet?: boolean
   testID?: string
 }) {
+  const fill = () => {
+    if (props.selected) return Brand().accentSoft
+    return props.quiet ? 'transparent' : Brand().surface
+  }
+  const line = () => {
+    if (props.selected) return Brand().accentSoftStrong
+    return props.quiet ? 'transparent' : Brand().border
+  }
   return (
     <Button
       testID={props.testID}
@@ -93,15 +132,33 @@ export function Control(props: {
       disabled={props.disabled}
       selected={props.selected}
       style={{
-        paddingVertical: 9,
-        paddingHorizontal: 10,
-        backgroundColor: props.selected ? '#4b3326' : surface,
-        borderRadius: 8,
-        opacity: props.disabled ? 0.45 : 1,
+        minHeight: 36,
+        paddingVertical: 6,
+        paddingHorizontal: 14,
+        alignSelf: 'flex-start',
+        justifyContent: 'center',
+        borderWidth: 1,
+        borderRadius: radius.full,
+        borderColor: line(),
+        backgroundColor: fill(),
+        ...quick(),
       }}
-      activeStyle={{ opacity: 0.65 }}
+      hoverStyle={{ backgroundColor: props.selected ? Brand().accentSoftStrong : Brand().fill1 }}
+      activeStyle={{ backgroundColor: Brand().fill2, transform: [{ scale: 0.97 }] }}
+      focusVisibleStyle={ring()}
+      disabledStyle={{ opacity: 0.4 }}
     >
-      <Text style={{ color: ink, fontSize: 13 }}>{props.label}</Text>
+      <Text
+        style={{
+          fontFamily: fonts.sans,
+          fontSize: 14,
+          fontWeight: 500,
+          letterSpacing: -0.28,
+          color: props.quiet && !props.selected ? Brand().textMuted : Brand().text,
+        }}
+      >
+        {props.label}
+      </Text>
     </Button>
   )
 }

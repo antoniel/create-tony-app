@@ -6,7 +6,7 @@ export function TagPreview() {
   return (
     <View style={row}>
       {visible() ? (
-        <Action label="Design ×" onPress={() => visible.set(false)} />
+        <Action variant="soft" label="Design ×" onPress={() => visible.set(false)} />
       ) : (
         <Action label="Add tag" onPress={() => visible.set(true)} />
       )}

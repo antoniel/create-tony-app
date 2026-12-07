@@ -11,7 +11,7 @@ export function DialogPreview() {
         accessibilityLabel="Review changes"
         open={open()}
         onOpenChange={(e) => open.set(e.open)}
-        style={{ ...popup(), width: 280 }}
+        style={{ ...popup(), padding: 20, width: 280 }}
       >
         <Label>Review the changes before continuing.</Label>
         <Action label="Close" onPress={() => open.set(false)} />

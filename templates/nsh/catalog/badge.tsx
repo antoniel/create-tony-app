@@ -1,12 +1,28 @@
-import { View } from 'nsh'
-import { Label } from './controls'
+import { Text, View } from 'nsh'
+import { PreviewTheme } from '../design'
+import { Brand, radius, type } from '../tokens'
 
 export function BadgePreview() {
   return (
     <View
-      style={{ alignSelf: 'flex-start', padding: 4, backgroundColor: '#d1e7d2', borderRadius: 5 }}
+      style={{
+        alignSelf: 'flex-start',
+        paddingVertical: 4,
+        paddingHorizontal: 12,
+        backgroundColor: Brand().accentSoft,
+        borderRadius: radius.full,
+      }}
     >
-      <Label>Stable</Label>
+      <Text
+        style={{
+          ...PreviewTheme(),
+          ...type.caption,
+          fontWeight: 600,
+          color: Brand().onAccentSoft,
+        }}
+      >
+        Stable
+      </Text>
     </View>
   )
 }

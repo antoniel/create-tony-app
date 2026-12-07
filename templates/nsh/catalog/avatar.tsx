@@ -1,5 +1,7 @@
-import { View } from 'nsh'
-import { Label, row } from './controls'
+import { Text, View } from 'nsh'
+import { PreviewTheme } from '../design'
+import { Brand, radius } from '../tokens'
+import { row } from './controls'
 
 export function AvatarPreview() {
   return (
@@ -8,9 +10,18 @@ export function AvatarPreview() {
         <View
           role="image"
           accessibilityLabel={initials}
-          style={{ padding: 8, borderRadius: 20, backgroundColor: '#e5dbce' }}
+          style={{
+            width: 44,
+            height: 44,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: radius.full,
+            backgroundColor: Brand().accentSoft,
+          }}
         >
-          <Label>{initials}</Label>
+          <Text style={{ ...PreviewTheme(), color: Brand().onAccentSoft, fontWeight: 600 }}>
+            {initials}
+          </Text>
         </View>
       ))}
     </View>

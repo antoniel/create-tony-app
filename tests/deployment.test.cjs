@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { mkdtemp, readFile, readdir, access, rm } = require("node:fs/promises");
+const { mkdtemp, readFile, readdir, access, rm, stat } = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const { test } = require("node:test");
@@ -67,6 +67,12 @@ test("Native Shell scaffolds a standalone web runtime and keeps the selected Clo
     const cards = await readdir(path.join(web, "catalog"));
     assert.equal(cards.filter((file) => file.endsWith(".tsx") && file !== "controls.tsx").length, 67);
     assert.match(await readFile(path.join(web, "catalog/drawer.tsx"), "utf8"), /from 'nsh\/base'/);
+    assert.match(await readFile(path.join(root, "DESIGN.md"), "utf8"), /Two seed colours set the brand/);
+    assert.deepEqual(
+      (({ seed, accent, font }) => ({ seed, accent, font }))(JSON.parse(await readFile(path.join(web, "design-defaults.json"), "utf8"))),
+      { seed: "#111111", accent: "#d97746", font: "DM Sans" },
+    );
+    assert.ok((await stat(path.join(web, "fonts/dm-sans-latin-400-normal.woff2"))).size > 10000);
     for (const removed of ["browser", "vite.config.ts", ".nsh"]) {
       await assert.rejects(access(path.join(web, removed)));
     }

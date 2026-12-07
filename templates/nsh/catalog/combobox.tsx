@@ -1,5 +1,6 @@
 import { Combobox } from 'nsh/base'
-import { field, popup } from './controls'
+import { Brand } from '../tokens'
+import { field, option, popup } from './controls'
 
 export function ComboboxPreview() {
   const items = ['React', 'Vue', 'NSH'].map((title) => ({ title, value: title }))
@@ -10,7 +11,7 @@ export function ComboboxPreview() {
       placeholder="Choose a framework"
       inputStyle={field()}
       popupStyle={popup()}
-      itemStyle={{ padding: 6, color: '#24211e' }}
+      itemStyle={{ ...option(), color: Brand().text }}
     />
   )
 }

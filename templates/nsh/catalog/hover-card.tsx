@@ -1,14 +1,14 @@
-import { View } from 'nsh'
+import { Text, View } from 'nsh'
 import { HoverCard } from 'nsh/base'
-import { Label, field, popup } from './controls'
+import { pill, pillStates, pillText, Label, popup } from './controls'
 
 export function HoverCardPreview() {
   return (
     <HoverCard
       popupStyle={popup()}
       trigger={
-        <View style={field()}>
-          <Label>Team</Label>
+        <View style={pill()} {...pillStates()}>
+          <Text style={pillText()}>Team</Text>
         </View>
       }
     >

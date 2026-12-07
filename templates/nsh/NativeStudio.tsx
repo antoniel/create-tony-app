@@ -15,14 +15,17 @@ import {
   windowSize,
 } from 'nsh'
 import { Input, Select } from 'nsh/base'
-import { CatalogPage, ink, muted, panel, Preview } from './preview'
+import { CatalogPage, Preview } from './preview'
 import { ColorControl, Control, Caption, Stepper } from './editor-controls'
 import { Board } from './board'
-import { field, row } from './catalog/controls'
+import { row } from './catalog/controls'
+import { Brand, fonts, setBrand, radius, ring, shadow, type } from './tokens'
 import {
   commit,
+  fontChoices,
   initialAppearance,
   initialDocument,
+  isFont,
   loadDesign,
   parseDocument,
   redo,
@@ -111,22 +114,43 @@ export function NativeStudio() {
   effect(() => {
     if (isolated()) return keymap.bind('escape', () => isolated.set(false))
   })
+  effect(() => setBrand(design().seed, design().accent))
+  const brand = Brand
   return (
     <View
       class="pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
-      style={{ flex: 1, backgroundColor: '#181511' }}
+      style={{ flex: 1, backgroundColor: brand().fill1 }}
     >
       {() => {
         const page = route()
         if (page !== 'studio') return <CatalogPage page={page} design={design()} />
         return (
           <View style={{ flex: 1 }}>
-            <View style={{ ...row, padding: 10, backgroundColor: panel }}>
+            <View
+              style={{
+                ...row,
+                paddingVertical: 12,
+                paddingHorizontal: 16,
+                backgroundColor: brand().surface,
+                borderBottomWidth: 1,
+                borderColor: brand().divider,
+              }}
+            >
               <Text
                 role="header"
-                style={{ color: ink, fontSize: 20, fontWeight: 'bold', flexGrow: 1 }}
+                accessibilityLabel="Tony Studio"
+                style={{
+                  ...type.heading,
+                  fontFamily: fonts.sans,
+                  fontWeight: 600,
+                  color: brand().text,
+                  flexGrow: 1,
+                }}
               >
-                Tony Studio
+                Tony{' '}
+                <Text style={{ fontFamily: fonts.serif, fontStyle: 'italic', fontWeight: 500 }}>
+                  Studio
+                </Text>
               </Text>
               <Control label="Gallery" onPress={() => navigate('components')} />
               <Control
@@ -143,7 +167,7 @@ export function NativeStudio() {
               <Control label="Import design" disabled={!ready()} onPress={importDesign} />
             </View>
             {!wide() && (
-              <View style={row}>
+              <View style={{ ...row, padding: 8, backgroundColor: brand().surface }}>
                 {tabs.map((name) => (
                   <Control label={name} selected={tab() === name} onPress={() => tab.set(name)} />
                 ))}
@@ -151,7 +175,13 @@ export function NativeStudio() {
             )}
             <View style={{ flex: 1, flexDirection: 'row' }}>
               {(wide() || tab() === 'Layers') && (
-                <View style={wide() ? { width: 212 } : { flex: 1 }}>
+                <View
+                  style={
+                    wide()
+                      ? { width: 232, borderRightWidth: 1, borderColor: brand().divider }
+                      : { flex: 1 }
+                  }
+                >
                   <Layers
                     selected={selected()}
                     hidden={design().hidden}
@@ -167,7 +197,9 @@ export function NativeStudio() {
                 (isolated() ? (
                   <Scroll style={{ flex: 1 }} contentStyle={{ padding: 18, gap: 14 }}>
                     <Control label="Back to canvas" onPress={() => isolated.set(false)} />
-                    <Text style={{ color: ink, fontSize: 20 }}>{nameOf(selected())}</Text>
+                    <Text style={{ ...type.heading, fontFamily: fonts.sans, color: brand().text }}>
+                      {nameOf(selected())}
+                    </Text>
                     <Preview id={selected()} design={design()} />
                   </Scroll>
                 ) : (
@@ -185,7 +217,13 @@ export function NativeStudio() {
                   />
                 ))}
               {(wide() || tab() === 'Inspector') && ready() && (
-                <View style={wide() ? { width: 252 } : { flex: 1 }}>
+                <View
+                  style={
+                    wide()
+                      ? { width: 280, borderLeftWidth: 1, borderColor: brand().divider }
+                      : { flex: 1 }
+                  }
+                >
                   <Inspector
                     selected={selected()}
                     design={design()}
@@ -202,7 +240,17 @@ export function NativeStudio() {
         )
       }}
       {status() ? (
-        <Text role="alert" style={{ color: muted, padding: 7 }}>
+        <Text
+          role="alert"
+          style={{
+            ...type.caption,
+            fontFamily: fonts.sans,
+            color: brand().textMuted,
+            backgroundColor: brand().surface,
+            paddingVertical: 8,
+            paddingHorizontal: 16,
+          }}
+        >
           {status()}
         </Text>
       ) : null}
@@ -219,10 +267,14 @@ function Layers(props: {
   const search = signal('')
   const collapsed = signal<string[]>([])
   return (
-    <Scroll style={{ flex: 1, backgroundColor: panel }} contentStyle={{ padding: 10, gap: 8 }}>
+    <Scroll
+      style={{ flex: 1, backgroundColor: Brand().surface }}
+      contentStyle={{ padding: 12, gap: 12 }}
+    >
       <Caption>Layers</Caption>
       <Input
-        style={{ ...field(), color: ink }}
+        style={inputStyle()}
+        focusVisibleStyle={ring()}
         accessibilityLabel="Search layers"
         placeholder="Search layers"
         value={search()}
@@ -249,6 +301,7 @@ function Layers(props: {
                 {members().length > 0 && (
                   <View>
                     <Control
+                      quiet
                       label={cluster}
                       onPress={() =>
                         collapsed.set(
@@ -263,12 +316,14 @@ function Layers(props: {
                         {(item) => (
                           <View style={row}>
                             <Control
+                              quiet
                               label={nameOf(item())}
                               selected={props.selected === item()}
                               testID={'layer-' + item()}
                               onPress={() => props.onSelect(item())}
                             />
                             <Control
+                              quiet
                               label={props.hidden.includes(item()) ? 'Show' : 'Hide'}
                               testID={'visibility-' + item()}
                               onPress={() => props.onToggle(item())}
@@ -303,7 +358,10 @@ function Inspector(props: {
       appearance: { ...props.design.appearance, [props.selected]: { ...custom(), ...next } },
     })
   return (
-    <Scroll style={{ flex: 1, backgroundColor: panel }} contentStyle={{ padding: 12, gap: 12 }}>
+    <Scroll
+      style={{ flex: 1, backgroundColor: Brand().surface }}
+      contentStyle={{ padding: 16, gap: 16 }}
+    >
       <Caption>Global tokens</Caption>
       <ColorControl
         label="Brand color"
@@ -317,16 +375,21 @@ function Inspector(props: {
       />
       <Select
         accessibilityLabel="Font"
-        items={(['Inter', 'Georgia', 'monospace'] as const).map((value) => ({
-          value,
-          title: value,
-        }))}
+        items={fontChoices.map((value) => ({ value, title: value }))}
         value={props.design.font}
-        trigger={<Caption>{props.design.font}</Caption>}
-        popupStyle={{ backgroundColor: '#fffaf1', padding: 8 }}
+        style={inputStyle()}
+        trigger={
+          <Text style={{ fontFamily: fonts.sans, color: Brand().text }}>{props.design.font}</Text>
+        }
+        popupStyle={{
+          padding: 6,
+          borderRadius: radius.panel,
+          backgroundColor: Brand().surface,
+          boxShadow: shadow,
+        }}
+        itemStyle={{ paddingVertical: 10, paddingHorizontal: 12, color: Brand().text }}
         onChange={(e) => {
-          if (e.value === 'Inter' || e.value === 'Georgia' || e.value === 'monospace')
-            props.edit({ ...props.design, font: e.value })
+          if (isFont(e.value)) props.edit({ ...props.design, font: e.value })
         }}
       />
       <Stepper
@@ -336,10 +399,12 @@ function Inspector(props: {
         max={20}
         onChange={(fontSize) => props.edit({ ...props.design, fontSize })}
       />
-      <Text style={{ color: ink, fontSize: 18, fontWeight: 'bold' }}>{nameOf(props.selected)}</Text>
+      <Text style={{ ...type.label, fontFamily: fonts.sans, fontWeight: 600, color: Brand().text }}>
+        {nameOf(props.selected)}
+      </Text>
       <Control label="Isolate preview" onPress={props.onFocus} />
       {isComponent(props.selected) && (
-        <View style={{ gap: 9 }}>
+        <View style={{ gap: 12 }}>
           <Caption>{'catalog/' + props.selected + '.tsx'}</Caption>
           <ColorControl
             label="Background"
@@ -356,7 +421,7 @@ function Inspector(props: {
             value={style().radius}
             min={0}
             max={64}
-            onChange={(radius) => change({ radius })}
+            onChange={(value) => change({ radius: value })}
           />
           <Stepper
             label="Padding"
@@ -382,3 +447,16 @@ function Inspector(props: {
 }
 
 const wide = () => windowSize().width >= 950
+
+function inputStyle() {
+  return {
+    minHeight: 36,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: Brand().text,
+    backgroundColor: Brand().fill1,
+    borderRadius: radius.tile,
+  }
+}

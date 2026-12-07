@@ -1,13 +1,15 @@
 import { Checkbox } from '../behaviors/components/toggle'
-import { Label, row } from './controls'
+import { ring } from '../tokens'
+import { Label, Mark, row } from './controls'
 
 export function CheckboxPreview() {
   return (
     <Checkbox
-      style={row}
+      style={[row, { minHeight: 44 }]}
+      focusVisibleStyle={ring()}
       render={(box) => (
         <>
-          <Label>{box.checked ? '☑' : '☐'}</Label>
+          <Mark kind="box" checked={box.checked} />
           <Label>Accept terms</Label>
         </>
       )}

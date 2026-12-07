@@ -1,11 +1,15 @@
 import { View } from 'nsh'
-import { Label, field } from './controls'
+import { Brand } from '../tokens'
+import { Label, panel } from './controls'
 
 export function AlertPreview() {
   return (
-    <View role="alert" style={{ ...field(), borderLeftWidth: 3 }}>
+    <View
+      role="alert"
+      style={{ ...panel(), borderColor: Brand().accentSoft, backgroundColor: Brand().accentSoft }}
+    >
       <Label>Changes saved</Label>
-      <Label>Your workspace is up to date.</Label>
+      <Label tone="muted">Your workspace is up to date.</Label>
     </View>
   )
 }

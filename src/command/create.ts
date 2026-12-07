@@ -93,6 +93,10 @@ export async function generateProject(projectPath: string, selection: ProjectSel
 
   await fs.ensureDir(projectPath);
   await fs.copy(templatePath('root'), projectPath);
+  // DESIGN.md describes the Native Shell design system. Other selections have no code that follows it.
+  if (!(selection.features.includes('web') && selection.webRuntime === 'nsh')) {
+    await fs.remove(path.join(projectPath, 'DESIGN.md'));
+  }
   await fs.copy(path.resolve(__dirname, '../../.agents/skills'), path.join(projectPath, '.agents/skills'));
 
   for (const feature of selection.features) {

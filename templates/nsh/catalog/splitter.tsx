@@ -1,4 +1,5 @@
 import { ResizablePanel, ResizablePanelGroup } from 'nsh/base'
+import { Brand } from '../tokens'
 import { Label } from './controls'
 
 export function SplitterPreview() {
@@ -6,7 +7,7 @@ export function SplitterPreview() {
     <ResizablePanelGroup
       axis="horizontal"
       style={{ height: 60 }}
-      handleStyle={{ width: 8, backgroundColor: '#968775' }}
+      handleStyle={{ width: 2, marginHorizontal: 8, backgroundColor: Brand().border }}
     >
       <ResizablePanel minSize={40}>
         <Label>Layers</Label>

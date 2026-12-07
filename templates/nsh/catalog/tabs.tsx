@@ -1,5 +1,6 @@
 import { Tab, TabList, TabPanel, Tabs } from '../behaviors/components/tabs'
-import { Label, row, field } from './controls'
+import { Text } from 'nsh'
+import { Label, pill, pillStates, pillText, row, selected } from './controls'
 
 const panels = {
   Overview: 'Project and team information.',
@@ -13,16 +14,17 @@ export function TabsPreview() {
         {Object.keys(panels).map((choice) => (
           <Tab
             value={choice}
-            style={field()}
-            stateStyle={(tab) => tab.selected && { backgroundColor: '#e4d4be' }}
+            style={pill()}
+            {...pillStates()}
+            stateStyle={(tab) => selected(tab.selected)}
           >
-            <Label>{choice}</Label>
+            <Text style={pillText()}>{choice}</Text>
           </Tab>
         ))}
       </TabList>
       {Object.entries(panels).map(([choice, text]) => (
         <TabPanel value={choice}>
-          <Label>{text}</Label>
+          <Label tone="muted">{text}</Label>
         </TabPanel>
       ))}
     </Tabs>

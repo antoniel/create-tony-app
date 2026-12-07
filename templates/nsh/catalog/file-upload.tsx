@@ -19,12 +19,13 @@ export function FileUploadPreview() {
       <Each of={files()}>
         {(file) => (
           <Action
+            variant="soft"
             label={'Remove ' + file().name}
             onPress={() => files.set(files().filter((f) => f !== file()))}
           />
         )}
       </Each>
-      <Label>{error()}</Label>
+      <Label tone="muted">{error()}</Label>
     </View>
   )
 }
