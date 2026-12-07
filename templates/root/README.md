@@ -19,7 +19,7 @@ bun dev
 
 ## Production (Cloudflare + Alchemy)
 
-The root `alchemy.run.ts` defines the selected resources with [Alchemy](https://alchemy.run/). It deploys the Elysia API to Workers, the database to D1, and a Vite frontend to Workers when those options are selected. A Vite build receives the deployed API URL automatically. Alchemy and its provider packages are pinned together because the integration currently uses Alchemy v2 beta.
+The root `alchemy.run.ts` defines the selected resources with [Alchemy](https://alchemy.run/). It deploys the Elysia API to Workers, the database to D1, file storage to R2, and a Vite frontend to Workers when those options are selected. A Vite build receives the deployed API URL automatically. Alchemy and its provider packages are pinned together because the integration currently uses Alchemy v2 beta.
 
 From the workspace root, connect your Cloudflare account and review the production plan:
 

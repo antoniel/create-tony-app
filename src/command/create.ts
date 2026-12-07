@@ -83,6 +83,7 @@ const FEATURE_PATHS: Record<Feature, string> = {
   api: 'apps/api',
   database: 'packages/database',
   auth: 'packages/auth',
+  storage: 'packages/storage',
 };
 
 export async function generateProject(projectPath: string, selection: ProjectSelection) {
@@ -110,6 +111,7 @@ export async function generateProject(projectPath: string, selection: ProjectSel
   await writeRootPackageJson(projectPath, selection);
   await writeFeaturePackageJson(projectPath, selection);
   await writeConditionalFiles(projectPath, selection);
+  await writeStorageFiles(projectPath, selection);
   await writeDeployment(projectPath, selection);
   await renameGitIgnoreFiles(projectPath);
 }
@@ -347,6 +349,141 @@ Run Drizzle from the workspace root:
 - \`bun run db:migrate\` — apply generated migrations
 - \`bun run db:push\` — push schema changes directly
 - \`bun run db:studio\` — open Drizzle Studio
+`
+  );
+}
+
+// Everything that `packages/storage` adds to a project. It runs after the other
+// variants are in place, so each storage variant extends the file already selected.
+async function writeStorageFiles(projectPath: string, { features }: ProjectSelection) {
+  const selected = new Set(features);
+  const withStorage = selected.has('storage');
+  const withDatabase = selected.has('database');
+
+  if (withDatabase) {
+    const variant = selected.has('auth') ? 'with-auth-storage' : 'with-storage';
+    for (const file of ['src/schema.ts', 'src/index.ts', 'drizzle']) {
+      await applyVariant(path.join(projectPath, 'packages/database'), file, [
+        withStorage ? variant : 'base',
+        'with-storage',
+        'with-auth-storage',
+      ]);
+    }
+  }
+
+  if (selected.has('api')) {
+    const apiSourcePath = path.join(projectPath, 'apps/api/src');
+    const variants = ['with-storage', 'with-database-storage', 'with-auth-storage'];
+    const variant = variants[selected.has('auth') ? 2 : withDatabase ? 1 : 0];
+    for (const file of ['app.ts', 'worker.ts']) {
+      await applyVariant(apiSourcePath, file, [withStorage ? variant : 'base', ...variants]);
+    }
+    // Without a database, `app.ts` and `worker.ts` build the app and there is no `create-app.ts`.
+    await applyVariant(apiSourcePath, 'create-app.ts', [
+      withStorage && withDatabase ? variant : 'base',
+      'with-database-storage',
+      'with-auth-storage',
+    ]);
+    await applyVariant(apiSourcePath, 'modules/files/files.service.ts', [
+      withStorage && withDatabase ? 'with-database' : 'base',
+      'with-database',
+    ]);
+    if (!withStorage) {
+      await fs.remove(path.join(apiSourcePath, 'modules/files'));
+    }
+  }
+
+  if (!withStorage) return;
+
+  await fs.outputJSON(path.join(projectPath, 'packages/storage/package.json'), storagePackageJson(), { spaces: 2 });
+  await updateJson(path.join(projectPath, 'package.json'), (root) => ({
+    ...root,
+    scripts: { ...root.scripts, 'storage:test': 'bun run --filter @app/storage test' },
+  }));
+  if (selected.has('api')) {
+    await updateJson(path.join(projectPath, 'apps/api/package.json'), (api) => ({
+      ...api,
+      dependencies: {
+        ...api.dependencies,
+        '@app/storage': 'workspace:*',
+        ...(withDatabase ? { 'drizzle-orm': DRIZZLE_ORM_VERSION } : {}),
+      },
+    }));
+  }
+  for (const file of ['.env.example', '.env']) {
+    await fs.appendFile(path.join(projectPath, file), 'STORAGE_DRIVER=disk\nSTORAGE_DISK_PATH=packages/storage/data\n');
+  }
+  await appendStorageReadme(projectPath, selected.has('api'), withDatabase, selected.has('auth'));
+}
+
+async function updateJson(file: string, update: (contents: any) => object) {
+  await fs.outputJSON(file, update(await fs.readJSON(file)), { spaces: 2 });
+}
+
+const DRIZZLE_ORM_VERSION = '^0.45.2';
+
+function storagePackageJson() {
+  return {
+    name: '@app/storage',
+    private: true,
+    type: 'module',
+    exports: { '.': './src/index.ts', './cloudflare': './src/cloudflare.ts', './port': './src/port.ts' },
+    scripts: {
+      lint: 'oxlint .',
+      typecheck: 'tsc --noEmit',
+      test: 'bun test',
+    },
+    dependencies: {
+      // Signature V4 on fetch and Web Crypto: 2.5 kB gzipped, runs on Bun and on Workers.
+      aws4fetch: '^1.0.20',
+    },
+    devDependencies: {
+      // The local Workers runtime, for the R2 contract test.
+      miniflare: '^4.20260730.0',
+    },
+  };
+}
+
+async function appendStorageReadme(projectPath: string, withApi: boolean, withDatabase: boolean, withAuth: boolean) {
+  const api = withApi
+    ? `
+The \`files\` module in \`apps/api/src/modules/files\` shows the port in use:
+
+- \`POST /files\` — upload one file in the multipart field \`file\`
+- \`GET /files/:id\` — download the file
+- \`DELETE /files/:id\` — remove the file
+
+\`files.models.ts\` holds the accepted types and the maximum size (10 MB).${
+        withDatabase
+          ? ' The `files` table in `packages/database/src/schema.ts` keeps the key, the original name, the type, the size, the owner and the date.'
+          : ' Without a database, the storage metadata keeps the original name.'
+      }${withAuth ? ' The routes require a session, and the signed-in user becomes the owner of an upload. Each signed-in user can download and remove each file; add your own rules in `files.service.ts`.' : ''}
+`
+    : '';
+
+  await fs.appendFile(
+    path.join(projectPath, 'README.md'),
+    `
+## Files
+
+\`packages/storage\` stores files behind one small interface, \`ObjectStorage\` in \`src/port.ts\`: \`put\`, \`get\`, \`head\`, \`delete\`, \`list\` and \`signedUrl\`. Application code imports the types from \`@app/storage/port\` and does not know the provider. \`createStorage\` selects the provider from the environment:
+
+| \`STORAGE_DRIVER\` | Provider | Settings |
+| --- | --- | --- |
+| \`disk\` (default on Bun) | A local folder | \`STORAGE_DISK_PATH\`, default \`packages/storage/data\` |
+| \`r2\` (default on Workers) | Cloudflare R2 through the \`BUCKET\` binding | none |
+| \`s3\` | AWS S3 and compatible services, including R2 through its S3 API | \`S3_BUCKET\`, \`S3_ACCESS_KEY_ID\`, \`S3_SECRET_ACCESS_KEY\`, \`S3_REGION\`, \`S3_ENDPOINT\` |
+| \`gcs\` | Google Cloud Storage with an HMAC key | \`GCS_BUCKET\`, \`GCS_ACCESS_KEY_ID\`, \`GCS_SECRET_ACCESS_KEY\` |
+
+\`bun dev\` uses the local folder and does not need Docker. In production, Alchemy creates the R2 bucket and binds it to the API Worker as \`BUCKET\`. Alchemy does not delete a bucket that has objects. To use \`s3\` or \`gcs\` in production, add \`STORAGE_DRIVER\` and the provider settings to the Worker \`env\` in \`alchemy.run.ts\`.
+
+\`signedUrl\` returns a URL that lets a browser upload or download a file without the API. The \`s3\` and \`gcs\` providers support it. The \`disk\` and \`r2\` providers return \`null\`, because an R2 binding cannot sign; use \`s3\` with R2 API credentials when the app needs signed URLs. \`put\` receives the full body, so send large files through a signed URL.
+
+The S3 and Google adapters use \`fetch\` with [aws4fetch](https://github.com/mhart/aws4fetch) and not the official SDKs, which keeps the Worker bundle small. On disk, a key cannot also be the folder of another key (\`a\` and \`a/b\`).
+${api}
+\`bun run storage:test\` runs one contract test against each adapter that it can reach: disk and R2 (in Miniflare) each time, S3 and Google Cloud when the \`TEST_S3_*\` or \`TEST_GCS_*\` variables are set. \`packages/storage/src/storage.test.ts\` lists the variables.
+
+To add a provider, write \`packages/storage/src/adapters/<name>.ts\` with a function that returns an \`ObjectStorage\`, add its \`case\` to \`src/config.ts\`, and add it to \`src/storage.test.ts\`. The provider is ready when the contract test passes.
 `
   );
 }

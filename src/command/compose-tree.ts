@@ -1,7 +1,7 @@
 import chalk from 'chalk';
 import readline from 'readline';
 
-export const FEATURES = ['web', 'api', 'database', 'auth'] as const;
+export const FEATURES = ['web', 'api', 'database', 'auth', 'storage'] as const;
 export type Feature = (typeof FEATURES)[number];
 
 const REQUIRED_FEATURES: Record<Feature, Feature[]> = {
@@ -9,6 +9,7 @@ const REQUIRED_FEATURES: Record<Feature, Feature[]> = {
   api: [],
   database: [],
   auth: ['api', 'database'],
+  storage: [],
 };
 
 export function missingRequirements(features: Iterable<Feature>) {
@@ -116,6 +117,13 @@ function buildTree(projectName: string): GroupNode {
             label: 'auth/',
             path: 'packages/auth',
             description: 'Better Auth · selects api + database',
+          },
+          {
+            kind: 'feature',
+            feature: 'storage',
+            label: 'storage/',
+            path: 'packages/storage',
+            description: 'Files · disk, R2, S3 or Google Cloud',
           },
         ],
       },

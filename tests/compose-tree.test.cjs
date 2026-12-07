@@ -22,5 +22,14 @@ test("the tree lists auth under packages", () => {
   const output = renderComposeTree({ projectName: "my-app", selected: ["api"], focusedFeature: "auth" });
   assert.match(output, /auth\//);
   assert.match(output, /packages\/auth/);
-  assert.match(output, /1 of 4 folders selected/);
+  assert.match(output, /1 of 5 folders selected/);
+});
+
+test("storage is a folder under packages that requires no other folder", () => {
+  assert.deepEqual([...toggleFeature(["web"], "storage")].sort(), ["storage", "web"]);
+  assert.deepEqual(missingRequirements(["storage"]), []);
+  assert.deepEqual([...toggleFeature(["api", "storage"], "api")], ["storage"]);
+  const output = renderComposeTree({ projectName: "my-app", selected: ["storage"], focusedFeature: "storage" });
+  assert.match(output, /storage\//);
+  assert.match(output, /packages\/storage/);
 });

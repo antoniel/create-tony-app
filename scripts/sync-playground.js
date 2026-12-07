@@ -31,6 +31,7 @@ function inferFeatures(projectPath) {
     api: fs.existsSync(path.join(projectPath, 'apps/api')),
     database: fs.existsSync(path.join(projectPath, 'packages/database')),
     auth: fs.existsSync(path.join(projectPath, 'packages/auth')),
+    storage: fs.existsSync(path.join(projectPath, 'packages/storage')),
     bearer:
       fs.existsSync(path.join(projectPath, 'packages/auth')) &&
       fs.existsSync(path.join(projectPath, 'apps/web/nsh.json')),
@@ -97,6 +98,16 @@ function templateTarget(relative, features) {
   if (relative.startsWith('apps/api/')) {
     const rest = relative.slice('apps/api/'.length);
     const variant = features.auth ? 'with-auth' : features.database ? 'with-database' : 'standalone';
+    if (features.storage) {
+      // Storage variants extend the base variant: with-storage, with-database-storage, with-auth-storage.
+      const storageVariant = `${variant === 'standalone' ? 'with' : variant}-storage`;
+      if (rest === 'src/app.ts' || rest === 'src/worker.ts' || (rest === 'src/create-app.ts' && features.database)) {
+        return `templates/api/${rest.replace(/\.ts$/, `.${storageVariant}.ts`)}`;
+      }
+      if (rest === 'src/modules/files/files.service.ts' && features.database) {
+        return 'templates/api/src/modules/files/files.service.with-database.ts';
+      }
+    }
     if (rest === 'src/app.ts' || rest === 'src/env.ts' || rest === 'src/worker.ts') {
       return `templates/api/${rest.replace(/\.ts$/, `.${variant}.ts`)}`;
     }
@@ -110,6 +121,15 @@ function templateTarget(relative, features) {
     const rest = relative.slice('packages/database/'.length);
     if (!rest || rest === 'data' || rest.startsWith('data/') || /\.db(?:-|$)/.test(rest)) {
       return null;
+    }
+    if (features.storage) {
+      const storageVariant = features.auth ? 'with-auth-storage' : 'with-storage';
+      if (rest === 'src/schema.ts' || rest === 'src/index.ts') {
+        return `templates/database/${rest.replace(/\.ts$/, `.${storageVariant}.ts`)}`;
+      }
+      if (rest.startsWith('drizzle/')) {
+        return `templates/database/drizzle.${storageVariant}/${rest.slice('drizzle/'.length)}`;
+      }
     }
     if (features.auth && (rest === 'src/schema.ts' || rest === 'src/index.ts')) {
       return `templates/database/${rest.replace(/\.ts$/, '.with-auth.ts')}`;
@@ -126,6 +146,11 @@ function templateTarget(relative, features) {
       return 'templates/auth/src/index.with-bearer.ts';
     }
     return `templates/auth/${rest}`;
+  }
+
+  if (relative.startsWith('packages/storage/')) {
+    const rest = relative.slice('packages/storage/'.length);
+    return rest.startsWith('data/') ? null : `templates/storage/${rest}`;
   }
 
   return null;

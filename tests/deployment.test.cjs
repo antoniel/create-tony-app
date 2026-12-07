@@ -188,3 +188,105 @@ test("Native Shell with Better Auth uses bearer tokens instead of cookies", asyn
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("storage adds the package, the files module and the R2 bucket for each selection", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "tony-storage-"));
+  const exists = (file) => access(file).then(() => true, () => false);
+  try {
+    for (const base of [["api"], ["api", "database"], ["web", "api", "database", "auth"], ["web"]]) {
+      const destination = path.join(root, base.join("-"));
+      await generateProject(destination, { projectName: "app", features: [...base, "storage"] });
+      const read = (file) => readFile(path.join(destination, file), "utf8");
+      const withApi = base.includes("api");
+      const withDatabase = base.includes("database");
+      const withAuth = base.includes("auth");
+
+      for (const file of ["port.ts", "index.ts", "cloudflare.ts", "config.ts", "contract.ts", "storage.test.ts"]) {
+        await access(path.join(destination, "packages/storage/src", file));
+      }
+      assert.deepEqual((await readdir(path.join(destination, "packages/storage/src/adapters"))).sort(), [
+        "disk.ts",
+        "gcs.ts",
+        "r2.ts",
+        "s3.ts",
+      ]);
+      const storage = JSON.parse(await read("packages/storage/package.json"));
+      assert.deepEqual(Object.keys(storage.dependencies), ["aws4fetch"]);
+      assert.equal(JSON.parse(await read("package.json")).scripts["storage:test"], "bun run --filter @app/storage test");
+      assert.match(await read(".env"), /^STORAGE_DRIVER=disk$/m);
+      assert.match(await read(".env.example"), /^STORAGE_DISK_PATH=packages\/storage\/data$/m);
+      assert.match(await read(".gitignore"), /^packages\/storage\/data$/m);
+      assert.match(await read("README.md"), /## Files/);
+
+      const stack = await read("alchemy.run.ts");
+      assert.match(stack, /const bucket = yield\* Cloudflare\.R2\.Bucket\('Files'\)/);
+      assert.equal(stack.includes("BUCKET: bucket"), withApi);
+      assert.equal(stack.includes("DB: database"), withApi && withDatabase);
+      assert.equal(stack.includes("BETTER_AUTH_SECRET: authSecret.text"), withAuth);
+
+      assert.equal(await exists(path.join(destination, "apps/api/src/modules/files")), withApi);
+      if (withApi) {
+        const api = JSON.parse(await read("apps/api/package.json"));
+        assert.equal(api.dependencies["@app/storage"], "workspace:*");
+        assert.equal(api.dependencies["drizzle-orm"] !== undefined, withDatabase);
+        assert.match(await read("apps/api/src/app.ts"), /from "@app\/storage"/);
+        assert.match(await read("apps/api/src/worker.ts"), /from "@app\/storage\/cloudflare"/);
+        assert.equal((await read("apps/api/src/worker.ts")).includes("createDatabase"), withDatabase);
+        assert.equal((await read("apps/api/src/modules/files/files.service.ts")).includes("@app/database"), withDatabase);
+        assert.equal(await exists(path.join(destination, "apps/api/src/create-app.ts")), withDatabase);
+        if (withDatabase) {
+          const createApp = await read("apps/api/src/create-app.ts");
+          assert.match(createApp, /createFilesRoute\(filesService/);
+          // With auth, the files routes are inside the guard that requires a session.
+          assert.equal(/guard\([\s\S]*createFilesRoute\(filesService, findOwnerId\)/.test(createApp), withAuth);
+        }
+      }
+      if (withDatabase) {
+        assert.match(await read("packages/database/src/schema.ts"), /export const files = sqliteTable\('files'/);
+        assert.equal((await read("packages/database/src/schema.ts")).includes("export const sessions"), withAuth);
+        const migration = withAuth ? "0000_auth_storage" : "0000_storage";
+        assert.deepEqual((await readdir(path.join(destination, "packages/database/drizzle"))).sort(), [`${migration}.sql`, "meta"]);
+        assert.match(await read(`packages/database/drizzle/${migration}.sql`), /CREATE TABLE IF NOT EXISTS `files`/);
+        assert.match(await read("packages/database/src/index.ts"), new RegExp(`drizzle/${migration}\\.sql`));
+        assert.equal(JSON.parse(await read("packages/database/drizzle/meta/_journal.json")).entries[0].tag, migration);
+      }
+
+      const leftovers = [];
+      for (const directory of ["apps/api/src", "apps/api/src/modules/files", "packages/database/src", "packages/database"]) {
+        if (!(await exists(path.join(destination, directory)))) continue;
+        for (const file of await readdir(path.join(destination, directory))) {
+          if (/\.(with-[a-z-]+|standalone)(\.|$)/.test(file)) leftovers.push(`${directory}/${file}`);
+        }
+      }
+      assert.deepEqual(leftovers, [], base.join("+"));
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("projects without storage contain no storage files", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "tony-no-storage-"));
+  try {
+    for (const features of [["api"], ["web", "api", "database"], ["web", "api", "database", "auth"]]) {
+      const destination = path.join(root, features.join("-"));
+      await generateProject(destination, { projectName: "app", features });
+      const read = (file) => readFile(path.join(destination, file), "utf8");
+      await assert.rejects(access(path.join(destination, "packages/storage")));
+      await assert.rejects(access(path.join(destination, "apps/api/src/modules/files")));
+      for (const directory of ["apps/api/src", ...(features.includes("database") ? ["packages/database/src", "packages/database"] : [])]) {
+        for (const file of await readdir(path.join(destination, directory))) {
+          assert.doesNotMatch(file, /storage/, `${directory}/${file}`);
+        }
+      }
+      for (const file of [".env", "alchemy.run.ts", "package.json", "apps/api/package.json", "apps/api/src/app.ts", "apps/api/src/worker.ts", "README.md"]) {
+        assert.doesNotMatch(await read(file), /@app\/storage|STORAGE_|R2\.Bucket|BUCKET|## Files/, file);
+      }
+      if (features.includes("database")) {
+        assert.doesNotMatch(await read("packages/database/src/schema.ts"), /files/);
+      }
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

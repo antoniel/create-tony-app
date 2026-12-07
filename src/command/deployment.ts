@@ -20,16 +20,25 @@ export async function writeDeployment(
   if (selected.has("auth")) {
     resources.push(`    const authSecret = yield* Alchemy.Random('AuthSecret');`);
   }
+  if (selected.has("storage")) {
+    // Alchemy does not delete a bucket that has objects, so a removed stack keeps the files.
+    resources.push(`    const bucket = yield* Cloudflare.R2.Bucket('Files');`);
+    outputs.push("bucketName: bucket.bucketName");
+  }
   if (selected.has("api")) {
-    const env = selected.has("auth")
-      ? `env: {
-        DB: database,
-        BETTER_AUTH_SECRET: authSecret.text,
-        TRUSTED_ORIGINS: process.env.TRUSTED_ORIGINS ?? '',
-      },`
-      : selected.has("database")
-        ? "env: { DB: database },"
-        : "";
+    const bindings = [
+      ...(selected.has("database") ? ["DB: database"] : []),
+      ...(selected.has("storage") ? ["BUCKET: bucket"] : []),
+      ...(selected.has("auth")
+        ? ["BETTER_AUTH_SECRET: authSecret.text", "TRUSTED_ORIGINS: process.env.TRUSTED_ORIGINS ?? ''"]
+        : []),
+    ];
+    const env =
+      bindings.length > 1
+        ? `env: {\n        ${bindings.join(",\n        ")},\n      },`
+        : bindings.length === 1
+          ? `env: { ${bindings[0]} },`
+          : "";
     resources.push(`    const api = yield* Cloudflare.Worker('Api', {
       main: './apps/api/src/worker.ts',
       ${env}

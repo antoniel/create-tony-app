@@ -6,6 +6,7 @@ dist
 routeTree.gen.ts
 packages/database/*.db
 packages/database/*.db-*
+packages/storage/data
 .env
 .DS_Store
 .alchemy

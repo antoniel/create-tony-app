@@ -21,13 +21,14 @@ The interactive tree currently offers:
 ❯ │  └─ ○ api/
   └─ packages/
      ├─ ● database/
-     └─ ○ auth/
+     ├─ ○ auth/
+     └─ ○ storage/
 
   ╭─ apps/api ─────────────────────────────╮
   │ Elysia · typed HTTP API                │
   ╰────────────────────────────────────────╯
 
-  2 of 4 folders selected
+  2 of 5 folders selected
   Space toggle · Enter create
 ```
 
@@ -37,10 +38,13 @@ The details panel follows the focused folder:
 - `apps/api` — Elysia · typed HTTP API
 - `packages/database` — Drizzle · SQLite
 - `packages/auth` — [Better Auth](https://www.better-auth.com/) · email and password
+- `packages/storage` — Files · local disk, Cloudflare R2, S3 or Google Cloud Storage
 
 Selecting `packages/database` adds an embedded SQLite database. Create prepares the file once, applies the starter `users` table, and writes a root `.env` from `.env.example`. Data lives in `packages/database/data.db` and does not need Docker. Use `bun run db:ensure`, `bun run db:generate`, `bun run db:migrate`, `bun run db:push`, and `bun run db:studio` for Drizzle. No seed command is generated.
 
 Selecting `packages/auth` adds Better Auth, and also selects `apps/api` and `packages/database` because it needs both. The API serves the auth routes at `/api/auth/*`, adds `GET /me`, and requires a session for the `users` routes. The database schema gets the `users`, `sessions`, `accounts` and `verifications` tables. Create writes a random `BETTER_AUTH_SECRET` to the root `.env`. A Vite web app gets a typed client in `apps/web/src/lib/auth-client.ts`. An NSH app gets `apps/web/auth.ts`, which uses bearer tokens saved with `Storage` because NSH keeps no cookies; the API then enables the Better Auth bearer plugin. No sign-in screens are generated.
+
+Selecting `packages/storage` adds file storage with ports and adapters. Application code uses one interface, `ObjectStorage`: `put`, `get`, `head`, `delete`, `list` and `signedUrl`. The adapters are local disk, Cloudflare R2 through a Worker binding, S3 and compatible services, and Google Cloud Storage. `STORAGE_DRIVER` selects the adapter, so the application code does not change. `bun dev` writes to `packages/storage/data` and does not need Docker. The S3 and Google adapters use `fetch` with [aws4fetch](https://github.com/mhart/aws4fetch): the package adds 5 kB (gzip) to a Worker, and the same operations with the AWS SDK add 72 kB. With `apps/api`, a `files` module adds upload, download and removal, and validates the type and the size. With `packages/database`, a `files` table keeps the metadata. With `packages/auth`, the routes require a session. `bun run storage:test` runs one contract test against each adapter that it can reach. The generated README shows how to add an adapter.
 
 Every folder is optional. The generated integrations adapt to the selected tree: the API only imports the database package when both are selected. When Vite and API are selected together, the web app receives a fully typed Eden Treaty client inferred directly from the Elysia application.
 
@@ -58,7 +62,7 @@ Vite projects include a visual design-system editor at `/studio`: an infinite ca
 
 NSH opens the Studio at `/` with 67 interactive component previews, design tokens, a detail template and a gallery. The editor and catalog run as NSH TSX on web and native targets. `apps/web/behaviors/` adds a layer for declaring component behavior (state, parts, roles, focus and keys) in the style of UI SDK, written for NSH; fifteen catalog components are built with it. NSH projects also get a design system driven by two seed colours: `DESIGN.md` at the workspace root is the brief, `apps/web/tokens.ts` derives every brand colour from `seed` and `accent`, and a change of either one restyles every component. The measured visual reference is in `taste/wedy/`. See the [Native Shell template guide](templates/nsh/README.md).
 
-Generated projects include [Alchemy](https://alchemy.run/) configured for production on Cloudflare. Vite and API deploy as Workers, and database deploys as D1. With auth, Alchemy creates the production secret and keeps it in the deployment state. A Vite build receives the API URL. An NSH build produces a static site in `apps/web/dist/Tony Studio` for a static host. Local development keeps Bun and SQLite, and production applies the database package's SQL migrations to D1. The generated README covers setup and stages.
+Generated projects include [Alchemy](https://alchemy.run/) configured for production on Cloudflare. Vite and API deploy as Workers, database deploys as D1, and storage deploys as an R2 bucket bound to the API Worker. With auth, Alchemy creates the production secret and keeps it in the deployment state. A Vite build receives the API URL. An NSH build produces a static site in `apps/web/dist/Tony Studio` for a static host. Local development keeps Bun and SQLite, and production applies the database package's SQL migrations to D1. The generated README covers setup and stages.
 
 ## Run this repository locally
 
