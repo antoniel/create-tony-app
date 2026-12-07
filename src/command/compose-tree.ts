@@ -1,8 +1,44 @@
 import chalk from 'chalk';
 import readline from 'readline';
 
-export const FEATURES = ['web', 'api', 'database'] as const;
+export const FEATURES = ['web', 'api', 'database', 'auth'] as const;
 export type Feature = (typeof FEATURES)[number];
+
+const REQUIRED_FEATURES: Record<Feature, Feature[]> = {
+  web: [],
+  api: [],
+  database: [],
+  auth: ['api', 'database'],
+};
+
+export function missingRequirements(features: Iterable<Feature>) {
+  const selected = new Set(features);
+  return FEATURES.flatMap((feature) =>
+    selected.has(feature)
+      ? REQUIRED_FEATURES[feature]
+          .filter((required) => !selected.has(required))
+          .map((required) => ({ feature, required }))
+      : []
+  );
+}
+
+export function toggleFeature(features: Iterable<Feature>, feature: Feature) {
+  const selected = new Set(features);
+  if (selected.has(feature)) {
+    selected.delete(feature);
+    for (const dependent of FEATURES) {
+      if (REQUIRED_FEATURES[dependent].includes(feature)) {
+        selected.delete(dependent);
+      }
+    }
+  } else {
+    selected.add(feature);
+    for (const required of REQUIRED_FEATURES[feature]) {
+      selected.add(required);
+    }
+  }
+  return selected;
+}
 
 interface FeatureNode {
   kind: 'feature';
@@ -73,6 +109,13 @@ function buildTree(projectName: string): GroupNode {
             label: 'database/',
             path: 'packages/database',
             description: 'Drizzle · SQLite',
+          },
+          {
+            kind: 'feature',
+            feature: 'auth',
+            label: 'auth/',
+            path: 'packages/auth',
+            description: 'Better Auth · selects api + database',
           },
         ],
       },
@@ -178,7 +221,7 @@ export async function promptComposeTree(projectName: string): Promise<Feature[]>
 
   const rows = flattenTree(buildTree(projectName)).filter((row) => row.focusable);
   let focusIndex = 0;
-  const selected = new Set<Feature>(FEATURES);
+  let selected = new Set<Feature>(FEATURES);
   let error = '';
   let renderedLines = 0;
 
@@ -250,12 +293,7 @@ export async function promptComposeTree(projectName: string): Promise<Feature[]>
       }
 
       if (key.name === 'space') {
-        const feature = rows[focusIndex].feature!;
-        if (selected.has(feature)) {
-          selected.delete(feature);
-        } else {
-          selected.add(feature);
-        }
+        selected = toggleFeature(selected, rows[focusIndex].feature!);
         error = '';
         paint();
         return;

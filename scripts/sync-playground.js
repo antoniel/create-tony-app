@@ -30,6 +30,7 @@ function inferFeatures(projectPath) {
     web: fs.existsSync(path.join(projectPath, 'apps/web')),
     api: fs.existsSync(path.join(projectPath, 'apps/api')),
     database: fs.existsSync(path.join(projectPath, 'packages/database')),
+    auth: fs.existsSync(path.join(projectPath, 'packages/auth')),
   };
 }
 
@@ -84,20 +85,20 @@ function templateTarget(relative, features) {
         ? 'templates/web/src/routes/index.with-api.tsx'
         : 'templates/web/src/routes/index.standalone.tsx';
     }
+    if (rest === 'src/lib/api.ts' && features.auth) {
+      return 'templates/web/src/lib/api.with-auth.ts';
+    }
     return `templates/web/${rest}`;
   }
 
   if (relative.startsWith('apps/api/')) {
     const rest = relative.slice('apps/api/'.length);
-    if (rest === 'src/app.ts') {
-      return features.database
-        ? 'templates/api/src/app.with-database.ts'
-        : 'templates/api/src/app.standalone.ts';
+    const variant = features.auth ? 'with-auth' : features.database ? 'with-database' : 'standalone';
+    if (rest === 'src/app.ts' || rest === 'src/env.ts' || rest === 'src/worker.ts') {
+      return `templates/api/${rest.replace(/\.ts$/, `.${variant}.ts`)}`;
     }
-    if (rest === 'src/env.ts') {
-      return features.database
-        ? 'templates/api/src/env.with-database.ts'
-        : 'templates/api/src/env.standalone.ts';
+    if (rest === 'src/create-app.ts' && features.auth) {
+      return 'templates/api/src/create-app.with-auth.ts';
     }
     return `templates/api/${rest}`;
   }
@@ -107,7 +108,17 @@ function templateTarget(relative, features) {
     if (!rest || rest === 'data' || rest.startsWith('data/') || /\.db(?:-|$)/.test(rest)) {
       return null;
     }
+    if (features.auth && (rest === 'src/schema.ts' || rest === 'src/index.ts')) {
+      return `templates/database/${rest.replace(/\.ts$/, '.with-auth.ts')}`;
+    }
+    if (features.auth && rest.startsWith('drizzle/')) {
+      return `templates/database/drizzle.with-auth/${rest.slice('drizzle/'.length)}`;
+    }
     return `templates/database/${rest}`;
+  }
+
+  if (relative.startsWith('packages/auth/')) {
+    return `templates/auth/${relative.slice('packages/auth/'.length)}`;
   }
 
   return null;

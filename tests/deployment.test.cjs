@@ -79,3 +79,76 @@ test("Native Shell scaffolds a standalone web runtime and keeps the selected Clo
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("Better Auth adds the auth package, its tables and its deployment secret", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "tony-auth-"));
+  try {
+    await assert.rejects(
+      generateProject(path.join(root, "invalid"), { projectName: "invalid", features: ["api", "auth"] }),
+      /packages\/auth requires packages\/database/,
+    );
+    await assert.rejects(access(path.join(root, "invalid")));
+
+    const destination = path.join(root, "app");
+    await generateProject(destination, { projectName: "app", features: ["web", "api", "database", "auth"] });
+    const read = (file) => readFile(path.join(destination, file), "utf8");
+
+    assert.match(await read("packages/auth/src/index.ts"), /betterAuth\(/);
+    const auth = JSON.parse(await read("packages/auth/package.json"));
+    const api = JSON.parse(await read("apps/api/package.json"));
+    const web = JSON.parse(await read("apps/web/package.json"));
+    assert.equal(api.dependencies["@app/auth"], "workspace:*");
+    assert.equal(web.dependencies["better-auth"], auth.dependencies["better-auth"]);
+
+    assert.match(await read("packages/database/src/schema.ts"), /export const sessions/);
+    assert.match(await read("packages/database/drizzle/0000_auth.sql"), /CREATE TABLE IF NOT EXISTS `sessions`/);
+    assert.match(await read("apps/api/src/app.ts"), /createAuth\(/);
+    assert.match(await read("apps/api/src/worker.ts"), /createAuth\(/);
+    assert.match(await read("apps/api/src/create-app.ts"), /createRequireSession\(auth\)/);
+    assert.match(await read("apps/web/src/lib/api.ts"), /credentials: 'include'/);
+    await access(path.join(destination, "apps/web/src/lib/auth-client.ts"));
+
+    const stack = await read("alchemy.run.ts");
+    assert.match(stack, /Alchemy\.Random\('AuthSecret'\)/);
+    assert.match(stack, /BETTER_AUTH_SECRET: authSecret\.text/);
+    assert.match(await read(".env"), /^BETTER_AUTH_SECRET=[0-9a-f]{64}$/m);
+    assert.doesNotMatch(await read(".env.example"), /BETTER_AUTH_SECRET=[0-9a-f]{64}/);
+    assert.match(await read("README.md"), /## Authentication/);
+
+    const leftovers = [];
+    for (const directory of ["apps/api/src", "apps/web/src/lib", "packages/database/src", "packages/database"]) {
+      for (const file of await readdir(path.join(destination, directory))) {
+        if (/\.(with-auth|with-database|standalone)(\.|$)/.test(file)) leftovers.push(file);
+      }
+    }
+    assert.deepEqual(leftovers, []);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("projects without Better Auth contain no auth files", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "tony-no-auth-"));
+  try {
+    await generateProject(root, { projectName: "app", features: ["web", "api", "database"] });
+    const read = (file) => readFile(path.join(root, file), "utf8");
+    for (const file of [
+      "packages/auth",
+      "apps/api/src/modules/auth",
+      "apps/api/src/create-app.with-auth.ts",
+      "apps/web/src/lib/auth-client.ts",
+      "apps/web/src/lib/api.with-auth.ts",
+      "packages/database/src/schema.with-auth.ts",
+      "packages/database/src/index.with-auth.ts",
+      "packages/database/drizzle.with-auth",
+    ]) {
+      await assert.rejects(access(path.join(root, file)), file);
+    }
+    await access(path.join(root, "packages/database/drizzle/0000_users.sql"));
+    for (const file of [".env", "alchemy.run.ts", "apps/api/package.json", "apps/web/package.json", "README.md"]) {
+      assert.doesNotMatch(await read(file), /better-auth|BETTER_AUTH|@app\/auth|Authentication/i, file);
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

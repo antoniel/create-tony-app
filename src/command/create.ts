@@ -1,11 +1,12 @@
 import chalk from 'chalk';
 import { Input, prompt } from 'enquirer';
+import { randomBytes } from 'crypto';
 import execa from 'execa';
 import * as fs from 'fs-extra';
 import ora from 'ora';
 import path from 'path';
 import { writeDeployment } from './deployment';
-import { promptComposeTree, type Feature } from './compose-tree';
+import { missingRequirements, promptComposeTree, type Feature } from './compose-tree';
 
 export type WebRuntime = 'vite' | 'nsh';
 
@@ -77,15 +78,25 @@ async function askProjectSelection(projectName?: string): Promise<ProjectSelecti
   return { projectName: safeName, features, webRuntime };
 }
 
+const FEATURE_PATHS: Record<Feature, string> = {
+  web: 'apps/web',
+  api: 'apps/api',
+  database: 'packages/database',
+  auth: 'packages/auth',
+};
+
 export async function generateProject(projectPath: string, selection: ProjectSelection) {
+  const [missing] = missingRequirements(selection.features);
+  if (missing) {
+    throw new Error(`${FEATURE_PATHS[missing.feature]} requires ${FEATURE_PATHS[missing.required]}.`);
+  }
+
   await fs.ensureDir(projectPath);
   await fs.copy(templatePath('root'), projectPath);
   await fs.copy(path.resolve(__dirname, '../../.agents/skills'), path.join(projectPath, '.agents/skills'));
 
   for (const feature of selection.features) {
-    const destination = feature === 'database'
-      ? path.join(projectPath, 'packages/database')
-      : path.join(projectPath, `apps/${feature}`);
+    const destination = path.join(projectPath, FEATURE_PATHS[feature]);
     const template = feature === 'web' && selection.webRuntime === 'nsh' ? 'nsh' : feature;
     await fs.copy(templatePath(template), destination, template === 'nsh' ? {
       filter: (source) => !['.nsh', '.npmignore', 'dist'].includes(path.basename(source)),
@@ -153,17 +164,21 @@ async function writeFeaturePackageJson(projectPath: string, selection: ProjectSe
   if (selected.has('web')) {
     await fs.outputJSON(
       path.join(projectPath, 'apps/web/package.json'),
-      selection.webRuntime === 'nsh' ? nshPackageJson() : webPackageJson(selected.has('api')),
+      selection.webRuntime === 'nsh' ? nshPackageJson() : webPackageJson(selected.has('api'), selected.has('auth')),
       { spaces: 2 }
     );
   }
 
   if (selected.has('api')) {
-    await fs.outputJSON(path.join(projectPath, 'apps/api/package.json'), apiPackageJson(selected.has('database')), { spaces: 2 });
+    await fs.outputJSON(path.join(projectPath, 'apps/api/package.json'), apiPackageJson(selected.has('database'), selected.has('auth')), { spaces: 2 });
   }
 
   if (selected.has('database')) {
     await fs.outputJSON(path.join(projectPath, 'packages/database/package.json'), databasePackageJson(), { spaces: 2 });
+  }
+
+  if (selected.has('auth')) {
+    await fs.outputJSON(path.join(projectPath, 'packages/auth/package.json'), authPackageJson(), { spaces: 2 });
   }
 }
 
@@ -179,57 +194,47 @@ async function writeConditionalFiles(projectPath: string, { features, projectNam
   }
 
   if (selected.has('api') || selected.has('database')) {
-    const envFile = rootEnvFile(selected.has('database'));
-    await fs.outputFile(path.join(projectPath, '.env.example'), envFile);
-    await fs.outputFile(path.join(projectPath, '.env'), envFile);
+    const withDatabase = selected.has('database');
+    const secret = selected.has('auth') ? randomBytes(32).toString('hex') : undefined;
+    await fs.outputFile(
+      path.join(projectPath, '.env.example'),
+      rootEnvFile(withDatabase, secret && 'replace-with-a-random-secret-of-32-characters-or-more')
+    );
+    await fs.outputFile(path.join(projectPath, '.env'), rootEnvFile(withDatabase, secret));
     await fs.remove(path.join(projectPath, 'packages/database/.env.example')).catch(() => undefined);
   }
 
   if (selected.has('database')) {
     await appendDatabaseReadme(projectPath);
+    const databasePath = path.join(projectPath, 'packages/database');
+    for (const file of ['src/schema.ts', 'src/index.ts', 'drizzle']) {
+      await applyVariant(databasePath, file, [selected.has('auth') ? 'with-auth' : 'base', 'with-auth']);
+    }
+  }
+
+  if (selected.has('auth')) {
+    await appendAuthReadme(projectPath);
   }
 
   if (selected.has('api')) {
-    const source = selected.has('database')
-      ? 'app.with-database.ts'
-      : 'app.standalone.ts';
-    const envSource = selected.has('database')
-      ? 'env.with-database.ts'
-      : 'env.standalone.ts';
+    const variant = selected.has('auth')
+      ? 'with-auth'
+      : selected.has('database')
+        ? 'with-database'
+        : 'standalone';
     const apiSourcePath = path.join(projectPath, 'apps/api/src');
 
-    await fs.move(path.join(apiSourcePath, source), path.join(apiSourcePath, 'app.ts'), {
-      overwrite: true,
-    });
-    await fs.move(path.join(apiSourcePath, envSource), path.join(apiSourcePath, 'env.ts'), {
-      overwrite: true,
-    });
-    await fs.remove(
-      path.join(
-        apiSourcePath,
-        selected.has('database')
-          ? 'app.standalone.ts'
-          : 'app.with-database.ts'
-      )
-    );
-    await fs.remove(
-      path.join(
-        apiSourcePath,
-        selected.has('database')
-          ? 'env.standalone.ts'
-          : 'env.with-database.ts'
-      )
-    );
-
-    await fs.move(
-      path.join(apiSourcePath, selected.has('database') ? 'worker.with-database.ts' : 'worker.standalone.ts'),
-      path.join(apiSourcePath, 'worker.ts')
-    );
-    await fs.remove(path.join(apiSourcePath, selected.has('database') ? 'worker.standalone.ts' : 'worker.with-database.ts'));
+    for (const file of ['app.ts', 'env.ts', 'worker.ts']) {
+      await applyVariant(apiSourcePath, file, [variant, 'standalone', 'with-database', 'with-auth']);
+    }
+    await applyVariant(apiSourcePath, 'create-app.ts', [selected.has('auth') ? 'with-auth' : 'base', 'with-auth']);
 
     if (!selected.has('database')) {
       await fs.remove(path.join(apiSourcePath, 'create-app.ts'));
       await fs.remove(path.join(apiSourcePath, 'modules/users'));
+    }
+    if (!selected.has('auth')) {
+      await fs.remove(path.join(apiSourcePath, 'modules/auth'));
     }
   }
 
@@ -256,7 +261,52 @@ async function writeConditionalFiles(projectPath: string, { features, projectNam
     } else if (!selected.has('database')) {
       await fs.remove(path.join(webSourcePath, 'modules/users'));
     }
+    if (selected.has('api')) {
+      await applyVariant(webSourcePath, 'lib/api.ts', [selected.has('auth') ? 'with-auth' : 'base', 'with-auth']);
+    } else {
+      await fs.remove(path.join(webSourcePath, 'lib/api.with-auth.ts'));
+    }
+    if (!selected.has('auth')) {
+      await fs.remove(path.join(webSourcePath, 'lib/auth-client.ts'));
+    }
   }
+}
+
+// Template variants sit next to the default file as `name.<variant>.ext`.
+// The first entry is the variant to keep; `base` keeps the default file.
+async function applyVariant(directory: string, file: string, [keep, ...variants]: string[]) {
+  const extension = path.extname(file);
+  const stem = file.slice(0, file.length - extension.length);
+  const variantPath = (variant: string) => path.join(directory, `${stem}.${variant}${extension}`);
+
+  if (keep !== 'base') {
+    await fs.remove(path.join(directory, file));
+    await fs.move(variantPath(keep), path.join(directory, file));
+  }
+  for (const variant of variants) {
+    if (variant !== keep) {
+      await fs.remove(variantPath(variant));
+    }
+  }
+}
+
+async function appendAuthReadme(projectPath: string) {
+  await fs.appendFile(
+    path.join(projectPath, 'README.md'),
+    `
+## Authentication
+
+\`packages/auth\` configures [Better Auth](https://www.better-auth.com/) with email and password. The API serves it at \`/api/auth/*\`, and \`GET /me\` returns the signed-in user or 401. The \`users\`, \`sessions\`, \`accounts\` and \`verifications\` tables are in \`packages/database/src/schema.ts\`. Add providers and plugins in \`packages/auth/src/index.ts\`; when a plugin adds tables, add them to the schema and run \`bun run db:generate\`.
+
+The root \`.env\` holds the local settings:
+
+- \`BETTER_AUTH_SECRET\` — signs sessions. Create generated one for this workspace.
+- \`BETTER_AUTH_URL\` — the public URL of the API.
+- \`TRUSTED_ORIGINS\` — comma-separated origins that can call the auth routes, such as the web app.
+
+In production, Alchemy creates the secret and keeps it in the deployment state. Set \`TRUSTED_ORIGINS\` in the shell to the web URL before \`bun run deploy\`. Browsers send the session cookie only to the same site, so serve the web app and the API from one custom domain; two \`workers.dev\` subdomains are different sites.
+`
+  );
 }
 
 async function appendDatabaseReadme(projectPath: string) {
@@ -321,7 +371,7 @@ const studioDevDependencies = {
   '@webgpu/types': '0.1.69',
 };
 
-function webPackageJson(withApi: boolean) {
+function webPackageJson(withApi: boolean, withAuth: boolean) {
   return {
     name: '@app/web',
     private: true,
@@ -337,6 +387,7 @@ function webPackageJson(withApi: boolean) {
     },
     dependencies: {
       ...(withApi ? { '@elysia/eden': '^1.4.10' } : {}),
+      ...(withAuth ? { 'better-auth': BETTER_AUTH_VERSION } : {}),
       ...studioDependencies,
       '@chakra-ui/react': '^3.36.1',
       '@phosphor-icons/react': '^2.1.10',
@@ -364,7 +415,9 @@ function webPackageJson(withApi: boolean) {
   };
 }
 
-function apiPackageJson(withDatabase: boolean) {
+const BETTER_AUTH_VERSION = '^1.7.30';
+
+function apiPackageJson(withDatabase: boolean, withAuth: boolean) {
   return {
     name: '@app/api',
     private: true,
@@ -378,6 +431,7 @@ function apiPackageJson(withDatabase: boolean) {
       typecheck: 'tsc --noEmit',
     },
     dependencies: {
+      ...(withAuth ? { '@app/auth': 'workspace:*' } : {}),
       ...(withDatabase ? { '@app/database': 'workspace:*' } : {}),
       '@elysiajs/cors': '^1.4.1',
       elysia: '^1.4.30',
@@ -412,10 +466,36 @@ function databasePackageJson() {
   };
 }
 
-function rootEnvFile(withDatabase: boolean) {
+function authPackageJson() {
+  return {
+    name: '@app/auth',
+    private: true,
+    type: 'module',
+    exports: { '.': './src/index.ts' },
+    scripts: {
+      lint: 'oxlint .',
+      typecheck: 'tsc --noEmit',
+    },
+    dependencies: {
+      '@app/database': 'workspace:*',
+      'better-auth': BETTER_AUTH_VERSION,
+      'drizzle-orm': '^0.45.2',
+    },
+    devDependencies: {},
+  };
+}
+
+function rootEnvFile(withDatabase: boolean, authSecret?: string) {
   const lines = ['PORT=3001'];
   if (withDatabase) {
     lines.push('DATABASE_URL=packages/database/data.db');
+  }
+  if (authSecret) {
+    lines.push(
+      `BETTER_AUTH_SECRET=${authSecret}`,
+      'BETTER_AUTH_URL=http://localhost:3001',
+      'TRUSTED_ORIGINS=http://localhost:3000'
+    );
   }
   return `${lines.join('\n')}\n`;
 }

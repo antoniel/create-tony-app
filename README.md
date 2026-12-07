@@ -20,13 +20,14 @@ The interactive tree currently offers:
   │  ├─ ● web/
 ❯ │  └─ ○ api/
   └─ packages/
-     └─ ● database/
+     ├─ ● database/
+     └─ ○ auth/
 
   ╭─ apps/api ─────────────────────────────╮
   │ Elysia · typed HTTP API                │
   ╰────────────────────────────────────────╯
 
-  2 of 3 folders selected
+  2 of 4 folders selected
   Space toggle · Enter create
 ```
 
@@ -35,8 +36,11 @@ The details panel follows the focused folder:
 - `apps/web` — Vite with TanStack Start, React Query and Chakra UI, or [Native Shell](https://nsh.dev/) for web, desktop and mobile. Choose the runtime after selecting Web.
 - `apps/api` — Elysia · typed HTTP API
 - `packages/database` — Drizzle · SQLite
+- `packages/auth` — [Better Auth](https://www.better-auth.com/) · email and password
 
 Selecting `packages/database` adds an embedded SQLite database. Create prepares the file once, applies the starter `users` table, and writes a root `.env` from `.env.example`. Data lives in `packages/database/data.db` and does not need Docker. Use `bun run db:ensure`, `bun run db:generate`, `bun run db:migrate`, `bun run db:push`, and `bun run db:studio` for Drizzle. No seed command is generated.
+
+Selecting `packages/auth` adds Better Auth, and also selects `apps/api` and `packages/database` because it needs both. The API serves the auth routes at `/api/auth/*`, adds `GET /me`, and requires a session for the `users` routes. The database schema gets the `users`, `sessions`, `accounts` and `verifications` tables. Create writes a random `BETTER_AUTH_SECRET` to the root `.env`. A Vite web app gets a typed client in `apps/web/src/lib/auth-client.ts`; no sign-in screens are generated.
 
 Every folder is optional. The generated integrations adapt to the selected tree: the API only imports the database package when both are selected. When Vite and API are selected together, the web app receives a fully typed Eden Treaty client inferred directly from the Elysia application.
 
@@ -54,7 +58,7 @@ Vite projects include a visual design-system editor at `/studio`: an infinite ca
 
 NSH opens the Studio at `/` with 67 interactive component previews, design tokens, a detail template and a gallery. The editor and catalog run as NSH TSX on web and native targets. See the [Native Shell template guide](templates/nsh/README.md).
 
-Generated projects include [Alchemy](https://alchemy.run/) configured for production on Cloudflare. Vite and API deploy as Workers, and database deploys as D1. A Vite build receives the API URL. An NSH build produces a static site in `apps/web/dist/Tony Studio` for a static host. Local development keeps Bun and SQLite, and production applies the database package's SQL migrations to D1. The generated README covers setup and stages.
+Generated projects include [Alchemy](https://alchemy.run/) configured for production on Cloudflare. Vite and API deploy as Workers, and database deploys as D1. With auth, Alchemy creates the production secret and keeps it in the deployment state. A Vite build receives the API URL. An NSH build produces a static site in `apps/web/dist/Tony Studio` for a static host. Local development keeps Bun and SQLite, and production applies the database package's SQL migrations to D1. The generated README covers setup and stages.
 
 ## Run this repository locally
 

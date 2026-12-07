@@ -17,10 +17,22 @@ export async function writeDeployment(
     });`);
     outputs.push("databaseId: database.databaseId");
   }
+  if (selected.has("auth")) {
+    resources.push(`    const authSecret = yield* Alchemy.Random('AuthSecret');`);
+  }
   if (selected.has("api")) {
+    const env = selected.has("auth")
+      ? `env: {
+        DB: database,
+        BETTER_AUTH_SECRET: authSecret.text,
+        TRUSTED_ORIGINS: process.env.TRUSTED_ORIGINS ?? '',
+      },`
+      : selected.has("database")
+        ? "env: { DB: database },"
+        : "";
     resources.push(`    const api = yield* Cloudflare.Worker('Api', {
       main: './apps/api/src/worker.ts',
-      ${selected.has("database") ? "env: { DB: database }," : ""}
+      ${env}
     });`);
     outputs.push("apiUrl: api.url");
   }
