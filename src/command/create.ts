@@ -213,7 +213,9 @@ async function writeConditionalFiles(projectPath: string, { features, projectNam
   }
 
   if (selected.has('auth')) {
-    await appendAuthReadme(projectPath);
+    const withBearer = selected.has('web') && webRuntime === 'nsh';
+    await applyVariant(path.join(projectPath, 'packages/auth/src'), 'index.ts', [withBearer ? 'with-bearer' : 'base', 'with-bearer']);
+    await appendAuthReadme(projectPath, withBearer);
   }
 
   if (selected.has('api')) {
@@ -242,7 +244,13 @@ async function writeConditionalFiles(projectPath: string, { features, projectNam
     const configPath = path.join(projectPath, 'apps/web/nsh.json');
     const config = await fs.readJSON(configPath);
     const identifier = projectName.replace(/[^a-z0-9]/g, '');
-    await fs.outputJSON(configPath, { ...config, id: `com.tony.app${identifier}` }, { spaces: 2 });
+    const capabilities = selected.has('auth')
+      ? { ...config.capabilities, network: { hosts: ['localhost'] } }
+      : config.capabilities;
+    await fs.outputJSON(configPath, { ...config, id: `com.tony.app${identifier}`, capabilities }, { spaces: 2 });
+    if (!selected.has('auth')) {
+      await fs.remove(path.join(projectPath, 'apps/web/auth.ts'));
+    }
   }
 
   if (selected.has('web') && webRuntime !== 'nsh') {
@@ -290,7 +298,7 @@ async function applyVariant(directory: string, file: string, [keep, ...variants]
   }
 }
 
-async function appendAuthReadme(projectPath: string) {
+async function appendAuthReadme(projectPath: string, withBearer: boolean) {
   await fs.appendFile(
     path.join(projectPath, 'README.md'),
     `
@@ -305,9 +313,18 @@ The root \`.env\` holds the local settings:
 - \`TRUSTED_ORIGINS\` — comma-separated origins that can call the auth routes, such as the web app.
 
 In production, Alchemy creates the secret and keeps it in the deployment state. Set \`TRUSTED_ORIGINS\` in the shell to the web URL before \`bun run deploy\`. Browsers send the session cookie only to the same site, so serve the web app and the API from one custom domain; two \`workers.dev\` subdomains are different sites.
-`
+${withBearer ? nshAuthReadme : ''}`
   );
 }
+
+const nshAuthReadme = `
+### Native Shell
+
+NSH keeps no cookies, so \`packages/auth\` enables the Better Auth bearer plugin and \`apps/web/auth.ts\` saves the session token with \`Storage\`. It exports \`signUp\`, \`signIn\`, \`signOut\`, \`restoreSession\`, the \`user\` signal and \`authFetch\` for calls to the API. No sign-in screen is generated.
+
+- Add the URL that \`nsh run --target web\` prints to \`TRUSTED_ORIGINS\`.
+- \`apps/web/nsh.json\` permits network access to \`localhost\` only. Add the host of the deployed API to \`capabilities.network.hosts\`, and set \`apiUrl\` in \`apps/web/auth.ts\`.
+`;
 
 async function appendDatabaseReadme(projectPath: string) {
   await fs.appendFile(

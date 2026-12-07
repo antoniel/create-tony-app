@@ -152,3 +152,33 @@ test("projects without Better Auth contain no auth files", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("Native Shell with Better Auth uses bearer tokens instead of cookies", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "tony-nsh-auth-"));
+  try {
+    const withAuth = path.join(root, "auth");
+    await generateProject(withAuth, { projectName: "app", features: ["web", "api", "database", "auth"], webRuntime: "nsh" });
+    const read = (file) => readFile(path.join(withAuth, file), "utf8");
+    assert.match(await read("packages/auth/src/index.ts"), /plugins: \[bearer\(\)\]/);
+    await assert.rejects(access(path.join(withAuth, "packages/auth/src/index.with-bearer.ts")));
+    assert.match(await read("apps/web/auth.ts"), /set-auth-token/);
+    const config = JSON.parse(await read("apps/web/nsh.json"));
+    assert.deepEqual(config.capabilities.network, { hosts: ["localhost"] });
+    assert.equal(config.capabilities.clipboard, true);
+    assert.match(await read("README.md"), /### Native Shell/);
+
+    const withoutAuth = path.join(root, "plain");
+    await generateProject(withoutAuth, { projectName: "app", features: ["web", "api", "database"], webRuntime: "nsh" });
+    await assert.rejects(access(path.join(withoutAuth, "apps/web/auth.ts")));
+    const plain = JSON.parse(await readFile(path.join(withoutAuth, "apps/web/nsh.json"), "utf8"));
+    assert.equal(plain.capabilities.network, undefined);
+
+    const vite = path.join(root, "vite");
+    await generateProject(vite, { projectName: "app", features: ["web", "api", "database", "auth"] });
+    assert.doesNotMatch(await readFile(path.join(vite, "packages/auth/src/index.ts"), "utf8"), /bearer/);
+    await assert.rejects(access(path.join(vite, "packages/auth/src/index.with-bearer.ts")));
+    assert.doesNotMatch(await readFile(path.join(vite, "README.md"), "utf8"), /### Native Shell/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

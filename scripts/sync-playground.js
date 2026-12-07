@@ -31,6 +31,9 @@ function inferFeatures(projectPath) {
     api: fs.existsSync(path.join(projectPath, 'apps/api')),
     database: fs.existsSync(path.join(projectPath, 'packages/database')),
     auth: fs.existsSync(path.join(projectPath, 'packages/auth')),
+    bearer:
+      fs.existsSync(path.join(projectPath, 'packages/auth')) &&
+      fs.existsSync(path.join(projectPath, 'apps/web/nsh.json')),
   };
 }
 
@@ -118,7 +121,11 @@ function templateTarget(relative, features) {
   }
 
   if (relative.startsWith('packages/auth/')) {
-    return `templates/auth/${relative.slice('packages/auth/'.length)}`;
+    const rest = relative.slice('packages/auth/'.length);
+    if (rest === 'src/index.ts' && features.bearer) {
+      return 'templates/auth/src/index.with-bearer.ts';
+    }
+    return `templates/auth/${rest}`;
   }
 
   return null;
