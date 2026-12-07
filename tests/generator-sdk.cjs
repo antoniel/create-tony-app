@@ -11,6 +11,11 @@ for (let mask = 1; mask < 8; mask++) {
     const destination = await fs.mkdtemp(path.join(os.tmpdir(), 'tony-sdk-'));
     try {
       await generateProject(destination, { projectName: 'sdk-check', features });
+      const skills = path.join(destination, '.agents/skills');
+      const expected = await fs.readdir(path.join(__dirname, '../.agents/skills'));
+      assert.deepEqual((await fs.readdir(skills)).sort(), expected.sort());
+      for (const name of expected) await fs.access(path.join(skills, name, 'SKILL.md'));
+      assert.match(await fs.readFile(path.join(destination, 'AGENTS.md'), 'utf8'), /verify-app/);
       const root = JSON.parse(await fs.readFile(path.join(destination, 'package.json')));
       assert.equal(root.devDependencies['@ui-sdk/react'], undefined);
       if (features.includes('web')) {

@@ -80,6 +80,7 @@ async function askProjectSelection(projectName?: string): Promise<ProjectSelecti
 export async function generateProject(projectPath: string, selection: ProjectSelection) {
   await fs.ensureDir(projectPath);
   await fs.copy(templatePath('root'), projectPath);
+  await fs.copy(path.resolve(__dirname, '../../.agents/skills'), path.join(projectPath, '.agents/skills'));
 
   for (const feature of selection.features) {
     const destination = feature === 'database'

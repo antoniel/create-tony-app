@@ -21,6 +21,7 @@
   },
   "files": [
     "dist",
+    ".agents/skills",
     "templates"
   ],
   "engines": {
