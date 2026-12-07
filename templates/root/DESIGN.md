@@ -25,7 +25,7 @@ Words: warm, confident, quiet. Never like: a generic SaaS dashboard with a blue 
 
 ## References
 
-- wedy.com (measured canvas in `taste/wedy/`) — take: black pills on white, DM Sans 600 with tight tracking, one italic serif phrase in each headline, radius 32 on cards and media, colour only in pictures and soft gradients, a near-black band for contrast; avoid: its name, words, photographs and private serif face, and its event subject.
+- wedy.com — take: black pills on white, DM Sans 600 with tight tracking, one italic serif phrase in each headline, radius 32 on cards and media, colour only in pictures and soft gradients, a near-black band for contrast; avoid: its name, words, photographs and private serif face, and its event subject.
 
 ## Constraints
 
@@ -71,7 +71,7 @@ Interaction rules:
 
 ## Decisions log
 
-- 2026-12-07 — The reference for the default look is wedy.com, measured into `taste/wedy/` — asked for by the owner.
+- 2026-12-07 — The reference for the default look is wedy.com — asked for by the owner.
 - 2026-12-07 — Two seeds drive the brand; neutrals stay fixed — a new brand needs one change, and text contrast does not depend on it.
 - 2026-12-07 — Default seeds are ink #111111 and terracotta #d97746 — chosen by the owner.
 - 2026-12-07 — Playfair Display Italic stands in for the reference's private serif — approved by the owner.

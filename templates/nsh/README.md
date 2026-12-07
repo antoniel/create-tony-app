@@ -14,7 +14,7 @@ Run `bun run --filter @app/web dev:native` for the native target, `bun run --fil
 
 To change the brand, edit **Brand color** and **Accent** in the Studio inspector, or edit `seed` and `accent` in `apps/web/design-defaults.json`. Every component follows. In your own screens, read colours from `Brand()` and call `setBrand(seed, accent)` to change them while the app runs. Use `pill()`, `field()`, `panel()` and `popup()` from `catalog/controls.tsx` for the shared shapes; do not write loose hex values.
 
-The fonts are DM Sans and Playfair Display Italic, in `apps/web/fonts/` under the SIL Open Font License. The look started from a measured reference; the generator repository keeps that canvas in `taste/wedy/`.
+The fonts are DM Sans and Playfair Display Italic, in `apps/web/fonts/` under the SIL Open Font License.
 
 ### Behaviors
 
